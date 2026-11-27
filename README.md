@@ -43,6 +43,10 @@ the live framework, 42 findings. One was Critical (SEC11-BP02, SEC05-BP02): `POS
 | The skill's own Security review, run again | 1 Critical | 0 Critical ([what that does and does not show](docs/well-architected/README.md#what-the-second-run-does-and-does-not-show)) |
 | Tests | 860 pass | 975 pass |
 
+| Before, on the live API | After, on the live API |
+|---|---|
+| ![The live API accepts file:///etc/passwd and hands the file back](docs/media/wa-before-live.png) | ![The same probe: twelve refused, and the leftover file answers 404](docs/media/wa-after-live.png) |
+
 Replay it against the live API (Python 3.11 or later, nothing to install):
 
 ```

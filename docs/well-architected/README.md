@@ -20,6 +20,10 @@ After the fix, the Security review was run a second time on the fixed code (comm
 
 The framework index read at review time (`toc-contents.json`, 34,791 characters) lists 261 best practices in 7 units; these runs cover 143 of them. A ledger row holds, for one best practice: the page URL, how it was retrieved, its length, a quote from its opening and one from its end, the status, and the file and line the status rests on. The skill states that these rows are checked by the reviewing agent, not machine-verified.
 
+![Before: the live API accepts file:///etc/passwd and hands the file back](../media/wa-before-live.png)
+
+![After: the same probe against the live API](../media/wa-after-live.png)
+
 ## The finding that was fixed
 
 **Security F-01 (Critical; SEC11-BP02, SEC05-BP02): the unauthenticated ingest route fetched caller-chosen URLs and exposed the result.** Full text in the [Security report](security/report.md). The fix is commits `c978bc9..1f2e7bc` (`ff32682` the rule, `1f2e7bc` the download route):
@@ -45,7 +49,7 @@ All times UTC, 27 November 2026. Each file in [`evidence/`](evidence/) is the ou
 | The site's own ingest request | SUCCEEDED (runs of 22 Oct) | SUCCEEDED, 57 rows in, 55 notices out: [`live-after-control.txt`](evidence/live-after-control.txt) |
 | Match, approve, signed evidence, claim letter, live | | passes: [`live-after-smoke.txt`](evidence/live-after-smoke.txt) |
 | Live state | health ok, 6,714 notices, 4 sources healthy: [`live-before-state.txt`](evidence/live-before-state.txt) | the same: [`live-after-state.txt`](evidence/live-after-state.txt) |
-| Test suite | 860 passed | 975 passed |
+| Test suite | 860 passed: [`tests-baseline.txt`](evidence/tests-baseline.txt) | 972 passed after the first change, 975 after the second: [`tests-after-download-route.txt`](evidence/tests-after-download-route.txt) |
 
 Recorded from AWS API responses (each file says so on its first line):
 
