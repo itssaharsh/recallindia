@@ -33,7 +33,7 @@ from urllib.parse import unquote
 from common import cdsco, dynamo, ingest_runs, s3
 from common.cdsco import canonical_month
 from common.demo_mode import is_demo
-from common.safe_fetch import ALLOWED_PDF_HOSTS, UnsafeUrl, check_pdf_url
+from common.safe_fetch import ALLOWED_PDF_HOSTS, UnsafeUrl, check_pdf_url, looks_like_pdf
 
 Result = tuple[int, dict]
 
@@ -713,6 +713,16 @@ def ingest_pdf(_params: dict, event: dict) -> Result:
     key = unquote(str(qs.get("key") or "")).strip()
     if not PDF_KEY_RE.match(key):
         return 400, {"error": "key must look like cdsco/<file>.pdf"}
+    # The key's shape is not proof of its contents: bytes that are not a PDF are never handed
+    # out, whatever put them in the bucket (Well-Architected review, SEC11-BP02).
+    try:
+        head = s3.head_bytes("raw", key)
+    except FileNotFoundError:
+        return 404, {"error": "no such PDF", "key": key}
+    except Exception as exc:
+        return 502, {"error": f"could not read the PDF: {type(exc).__name__}"}
+    if not looks_like_pdf(head):
+        return 404, {"error": "no such PDF", "key": key}
     try:
         url = s3.presigned_url("raw", key, PRESIGN_SECONDS)
     except Exception as exc:

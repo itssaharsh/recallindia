@@ -54,6 +54,19 @@ def get_bytes(kind: BucketKind, key: str, version_id: str | None = None) -> byte
     return _client().get_object(Bucket=bucket_name(kind), Key=key, **extra)["Body"].read()
 
 
+def head_bytes(kind: BucketKind, key: str, count: int = 1024) -> bytes:
+    """The first ``count`` bytes of the object at ``key``; ``FileNotFoundError`` when absent."""
+    if is_demo():
+        with _local_path(kind, key).open("rb") as fh:
+            return fh.read(count)
+    client = _client()
+    try:
+        resp = client.get_object(Bucket=bucket_name(kind), Key=key, Range=f"bytes=0-{count - 1}")
+    except client.exceptions.NoSuchKey as exc:
+        raise FileNotFoundError(key) from exc
+    return resp["Body"].read()
+
+
 def put_locked(
     kind: BucketKind,
     key: str,

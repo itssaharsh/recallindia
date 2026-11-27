@@ -280,3 +280,45 @@ def test_a_body_at_the_cap_is_returned(monkeypatch):
     monkeypatch.setenv("DEMO_MODE", "0")
     monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: _Body(b"x" * 10))
     assert demo_mode.fetch_bytes("https://cdsco.gov.in/a.pdf", retries=1, max_bytes=10) == b"x" * 10
+
+
+# --- the download route: only PDFs are handed out ---------------------------------------
+
+
+def _get_pdf(key: str) -> tuple[int, dict]:
+    event = {
+        "version": "2.0",
+        "routeKey": "GET /ingest/pdf",
+        "rawPath": "/ingest/pdf",
+        "queryStringParameters": {"key": key},
+        "requestContext": {"http": {"method": "GET", "path": "/ingest/pdf"}},
+        "body": None,
+    }
+    out = app.handler(event, None)
+    return out["statusCode"], json.loads(out["body"])
+
+
+def test_the_download_route_refuses_stored_bytes_that_are_not_a_pdf(monkeypatch):
+    # what the hole left behind before the fix: /etc/passwd stored as cdsco/passwd.pdf
+    passwd = b"root:x:0:0:root:/:/sbin/nologin"
+    monkeypatch.setattr(ingest_api.s3, "head_bytes", lambda kind, key: passwd)
+    monkeypatch.setattr(ingest_api.s3, "presigned_url", lambda *a, **k: pytest.fail("presigned"))
+    status, body = _get_pdf("cdsco/passwd.pdf")
+    assert status == 404 and body == {"error": "no such PDF", "key": "cdsco/passwd.pdf"}
+
+
+def test_the_download_route_answers_404_for_a_key_that_is_not_there(monkeypatch):
+    def missing(kind, key):
+        raise FileNotFoundError(key)
+
+    monkeypatch.setattr(ingest_api.s3, "head_bytes", missing)
+    monkeypatch.setattr(ingest_api.s3, "presigned_url", lambda *a, **k: pytest.fail("presigned"))
+    status, body = _get_pdf("cdsco/never-stored.pdf")
+    assert status == 404 and body["error"] == "no such PDF"
+
+
+def test_the_download_route_still_presigns_a_real_pdf(monkeypatch):
+    monkeypatch.setattr(ingest_api.s3, "head_bytes", lambda kind, key: b"%PDF-1.7\n%...")
+    monkeypatch.setattr(ingest_api.s3, "presigned_url", lambda kind, key, ttl: f"https://s3/{key}")
+    status, body = _get_pdf("cdsco/CDSCO_NSQ_june25.pdf")
+    assert status == 200 and body["url"].endswith("cdsco/CDSCO_NSQ_june25.pdf")
