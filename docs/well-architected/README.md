@@ -18,6 +18,8 @@ After the fix, the Security review was run a second time on the fixed code (comm
 |---|---|---|---|---|---|---|
 | Security, after the fix | `20261127T212230Z-q7m2` | 52 of 52 | 0 Critical, 0 High, 11 Medium, 3 Low | [report](security-after-fix/report.md) | [15 files](security-after-fix/ledger/) | [manifest, shard plan, progress log](security-after-fix/run-files/) |
 
+![The first calls of the Security run: retrieve_skill for aws-well-architected-review, then the live framework index](../media/wa-tool-calls.png)
+
 What each run actually called on the AWS MCP server, extracted by script from the agent session's transcript: [Security](security/tool-calls.md), [Reliability](reliability/tool-calls.md), [Operational Excellence](operational-excellence/tool-calls.md), [Security after the fix](security-after-fix/tool-calls.md). Each starts with `search_documentation` for the skill, `retrieve_skill` for `SKILL.md` and its references, then the framework index and the best-practice pages; the distinct pages requested are 52, 63, 28 and 52.
 
 The framework index read at review time (`toc-contents.json`, 34,791 characters) lists 261 best practices in 7 units; these runs cover 143 of them. A ledger row holds, for one best practice: the page URL, how it was retrieved, its length, a quote from its opening and one from its end, the status, and the file and line the status rests on. The skill states that these rows are checked by the reviewing agent, not machine-verified.
