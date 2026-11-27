@@ -24,7 +24,7 @@ PY := $(VENV)/bin/python
 
 .DEFAULT_GOAL := help
 .PHONY: help install lint fmt test validate-template build deploy deploy-guided seed validate \
-	backfill backfill-mock poll-live api-url ingest-run ingest-status notices-page clean
+	backfill backfill-mock poll-live api-url ingest-run ingest-status notices-page probe-live clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -98,6 +98,9 @@ poll-live: ## Invoke one deployed poller Lambda once: make poll-live SOURCE=cpsc
 api-url: ## Print the deployed HTTP API base URL (ApiUrl stack output)
 	@aws cloudformation describe-stacks --stack-name $(STACK_NAME) --profile $(AWS_PROFILE) \
 		--region $(AWS_REGION) --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text
+
+probe-live: ## Twelve hostile pdf_url values against the deployed API; exits 0 when every one is refused
+	$(PY) scripts/ingest_url_probe.py "$$(make -s api-url)"
 
 ingest-run: ## POST /ingest/run on the deployed API (starts the IngestStateMachine, prints the arn)
 	curl -sS -X POST "$$(make -s api-url)/ingest/run" -H 'content-type: application/json' \
