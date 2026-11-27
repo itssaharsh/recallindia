@@ -18,3 +18,11 @@ India publishes product recalls and drug-quality failures as PDFs and web forms 
 
 ## AI disclosure
 This project was built with AI coding assistants (Claude Code / Claude). Listed in README under "AI tools used".
+
+## Well-Architected review and the ingest URL rule (Nov 2026)
+- The repository was reviewed with the Agent Toolkit `aws-well-architected-review` skill on 27 Nov 2026 (UTC); the reports are in `docs/well-architected/`. Its one Critical finding is fixed: the ingest path fetches only CDSCO's own https URLs.
+- Every PDF download in the ingest path goes through `common.safe_fetch.fetch_allowed_pdf`. Never call `fetch_bytes` or `urllib` with a URL that came from a request, an event or a state machine input.
+- A new source host is added to `ALLOWED_PDF_HOSTS` with a test in `backend/tests/test_ingest_url_allowlist.py`, never by loosening `check_pdf_url`.
+- After a deploy, `python3 scripts/ingest_url_probe.py <ApiUrl>` must exit 0 (twelve hostile URLs, all refused).
+- On a machine without the `firstcommit` profile (a build box with an instance role), build from a scratch copy with the `profile` line removed from `samconfig.toml`; do not commit that edit.
+- `PROJECT_MEMORY.md` and `TASKS.md` hold the working state for the Builder Center event and stay untracked.
