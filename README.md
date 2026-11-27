@@ -5,8 +5,8 @@
 - **Live:** https://recallindia.d2jn22qjgettr5.amplifyapp.com
 - **Public API:** https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com/v1/notices
 - Built for the WeMakeDevs × AWS **First Commit** hackathon, 17–20 Sep 2026, and live on AWS since.
-- **November 2026: an agent reviewed it.** The Agent Toolkit Well-Architected Review skill found one
-  Critical: one anonymous request could make a Lambda read its own disk and hand the bytes back.
+- **November 2026: an agent reviewed it.** The AWS Well-Architected Review skill of Agent Toolkit for AWS
+  found one Critical: one anonymous request could make a Lambda read its own disk and hand the bytes back.
   It is fixed, and measured on the live system: [the review, the fix, the evidence](docs/well-architected/README.md).
 
 ![The landing page: when your medicine fails a quality test, nobody tells you](docs/media/ui-landing.png)
@@ -26,7 +26,8 @@
 For AWS Builder Center's *Let the Agent Review you* (Nov 2026). The product above was built in
 September; everything in this section is from 27 November 2026.
 
-I ran the Agent Toolkit **`aws-well-architected-review`** skill on this repository from Claude Code:
+I ran the AWS Well-Architected Review skill (**`aws-well-architected-review`**) of Agent Toolkit for AWS on
+this repository from Claude Code:
 three pillar runs (Security, Reliability, Operational Excellence), 143 best-practice pages read from
 the live framework, 42 findings. One was Critical (SEC11-BP02, SEC05-BP02): `POST /ingest/run` took a
 `pdf_url` from anyone, a Lambda fetched it unchecked and stored the bytes in S3, and
@@ -75,10 +76,10 @@ never stored; and the download route never hands out an object that is not a PDF
 
 | Judging line | Where it is met |
 |---|---|
-| Technical innovation and originality: "how clever the fix is and how well you used the skill's review to find it" | The review found a chain across three files that no single file shows; the fix is defence in depth at the edge, the API, the Fetch step, the bucket and the download route: [the finding](docs/well-architected/security/report.md), [the rule](backend/common/safe_fetch.py) |
-| Craft and execution: "the change is correct, reliable and well implemented, and the before and after is clear" | 115 new tests; tested on a copy of the stack, then a reviewed change set on live; the same probe before and after: [evidence](docs/well-architected/README.md#before-and-after) |
-| Usefulness and impact: "how much the fix improves the build, and who benefits" | The function behind this request can write to the recall feed that households act on; its credentials are no longer one request away |
-| Creativity and storytelling: "how clearly the write-up and video tell the before and after story" | This section, and the write-up and video linked from the Builder Center page |
+| Technical Innovation & Originality: "how clever the fix is and how well the participant used the skill's review to find it" | The review found a chain across three files that no single file shows, and a second run of the skill on the fixed code measures the result; the fix is defence in depth at the edge, the API, the Fetch step, the bucket and the download route: [the finding](docs/well-architected/security/report.md), [the rule](backend/common/safe_fetch.py) |
+| Craft & Execution: "the change is correct, reliable, and well implemented, and the before and after is clear" | 115 new tests; tested on a copy of the stack, then a reviewed change set on live; the same probe before and after: [evidence](docs/well-architected/README.md#before-and-after) |
+| Usefulness & Impact: "how much the fix improves the build, and who benefits" | The function behind this request can write to the recall feed that households act on; its credentials are no longer one request away |
+| Creativity & Storytelling: "how clearly the write-up and video tell the before and after story" | This section, and the write-up and video linked from the Builder Center page |
 
 ---
 
