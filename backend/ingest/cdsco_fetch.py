@@ -48,6 +48,7 @@ from common.cdsco import (
 from common.demo_mode import fetch_bytes
 from common.ingest_runs import run_from_event, write_run
 from common.notices import now_iso, read_meta, write_meta
+from common.safe_fetch import UnsafeUrl, check_pdf_url, fetch_allowed_pdf
 
 log = logging.getLogger(__name__)
 
@@ -311,8 +312,11 @@ def pick_target(
 
 # --------------------------------------------------------------------------- download
 def fetch_archive_pdf(url: str) -> bytes:
-    """Download an archive alert PDF (fixture ``cdsco/nsq_latest.pdf`` in DEMO_MODE)."""
-    return fetch_bytes(url, timeout=HTTP_TIMEOUT, retries=HTTP_RETRIES)
+    """Download an archive alert PDF (fixture ``cdsco/nsq_latest.pdf`` in DEMO_MODE).
+
+    Only an https URL on a CDSCO host, and only bytes that are a PDF: ``common.safe_fetch``.
+    """
+    return fetch_allowed_pdf(url)
 
 
 def pdf_key_for(url: str) -> str:
@@ -338,13 +342,12 @@ def download_pdf(
     ``cdsco/CDSCO_NSQ_june25.pdf``). When ``ingested`` already records that key or URL the
     stored object is reused and no bytes are fetched (``b""`` returned) unless ``force``.
     """
+    pdf_url = check_pdf_url(pdf_url)  # before a key is derived or anything is fetched
     key = pdf_key_for(pdf_url)
     _, urls, keys = _ingested_keys(ingested)
     if not force and (pdf_url in urls or key in keys):
         return key, b""
     data = fetch_archive_pdf(pdf_url)
-    if not data:
-        raise ValueError(f"empty response for {pdf_url}")
     s3.put_bytes("raw", key, data, "application/pdf")
     return key, data
 
@@ -465,6 +468,18 @@ def handler(event: dict | None, context: object) -> dict:
             }
         else:
             out = _fetch_pdf(event, t0)
+    except UnsafeUrl as exc:
+        # A refused URL says nothing about CDSCO's health: record the run, leave meta# alone.
+        error = f"pdf_url rejected: {exc}"
+        log.warning("cdsco fetch (%s): %s", adapter, error)
+        _record_run(run_id, step="fetch", status="failed", error=error, execution_arn=execution_arn)
+        return {
+            "source": SOURCE,
+            "adapter": f"cdsco_{adapter}",
+            "degraded": True,
+            "error": error,
+            "took_ms": _ms(t0),
+        }
     except Exception as exc:  # never raise on upstream failure
         error = f"{type(exc).__name__}: {exc}"
         log.warning("cdsco fetch (%s) degraded: %s", adapter, error)

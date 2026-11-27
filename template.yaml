@@ -328,6 +328,13 @@ Resources:
         # x-household scopes items, cases and approvals (there is no auth)
         AllowHeaders: [content-type, x-household]
         MaxAge: 600
+      # POST /ingest/run is anonymous and each accepted call starts a five-Lambda state machine
+      # with a Textract job. One run at a time is the product's own pace, so the edge refuses a
+      # burst before any code runs (Well-Architected review, SEC11-BP02 / SEC05-BP02).
+      RouteSettings:
+        "POST /ingest/run":
+          ThrottlingBurstLimit: 2
+          ThrottlingRateLimit: 1
 
   ApiFunction:
     Type: AWS::Serverless::Function

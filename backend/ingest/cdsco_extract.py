@@ -43,8 +43,9 @@ from typing import Any
 
 from common import s3
 from common.cdsco import JUNE_2025_PDF_URL
-from common.demo_mode import fetch_bytes, is_demo
+from common.demo_mode import is_demo
 from common.ingest_runs import run_from_event, write_run
+from common.safe_fetch import fetch_allowed_pdf
 
 log = logging.getLogger(__name__)
 
@@ -483,14 +484,14 @@ def _record_run(run_id: str, **fields: Any) -> None:
 
 def _load_pdf(s3_key: str | None, pdf_url: str) -> bytes:
     if not s3_key:
-        return fetch_bytes(pdf_url)
+        return fetch_allowed_pdf(pdf_url)
     try:
         return s3.get_bytes("raw", s3_key)
     except FileNotFoundError:
         if not is_demo():
             raise
         # demo store without the object (a reused key from an earlier store): the fixture
-        return fetch_bytes(pdf_url)
+        return fetch_allowed_pdf(pdf_url)
 
 
 def _fetch_block(event: dict | None) -> dict | None:

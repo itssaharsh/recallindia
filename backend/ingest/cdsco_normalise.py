@@ -31,9 +31,10 @@ import time
 from typing import Any
 
 from common import bedrock, cdsco, s3
-from common.demo_mode import fetch_bytes, is_demo
+from common.demo_mode import is_demo
 from common.ingest_runs import run_from_event, write_run
 from common.notices import Counts, add, new_counts, upsert_notice
+from common.safe_fetch import fetch_allowed_pdf
 
 try:  # local / tests: backend/ is the source root
     from ingest import cdsco_extract, cdsco_fetch
@@ -415,7 +416,7 @@ def _pdf_extract_like(ev: dict, pdf_s3_key: str | None, pdf_url: str | None) -> 
     if pdf_s3_key:
         pdf_bytes = s3.get_bytes("raw", pdf_s3_key)
     elif pdf_url:
-        pdf_bytes = fetch_bytes(pdf_url)
+        pdf_bytes = fetch_allowed_pdf(pdf_url)
     else:
         raise RuntimeError("no extracted rows and fetch produced neither pdf_s3_key nor pdf_url")
     return cdsco_extract.extract_rows(pdf_bytes, s3_key=pdf_s3_key)

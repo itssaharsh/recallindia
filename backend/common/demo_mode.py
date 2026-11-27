@@ -143,14 +143,45 @@ def _charset_for(url: str, headers) -> str:
     return "latin-1" if host in _LATIN1_HOSTS else "utf-8"
 
 
-def _open(url: str, timeout: float, headers: dict | None):
-    """Single urllib request with the browser-like default headers merged in."""
+class _AllowlistRedirects(urllib.request.HTTPRedirectHandler):
+    """Follow a redirect only to https on a host the caller allowed."""
+
+    def __init__(self, allowed_hosts: frozenset[str]) -> None:
+        self._allowed_hosts = allowed_hosts
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parts = urlsplit(newurl)
+        host = (parts.hostname or "").rstrip(".").lower()
+        if parts.scheme.lower() != "https" or host not in self._allowed_hosts:
+            raise UpstreamError(f"refusing a redirect from {req.full_url} to another host")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open(url: str, timeout: float, headers: dict | None, allowed_hosts: frozenset[str] | None = None):
+    """Single urllib request with the browser-like default headers merged in.
+
+    Only http(s): urllib would also open ``file:``, ``ftp:`` and ``data:`` URLs, and no caller
+    here has a reason to. With ``allowed_hosts`` a redirect is followed only to those hosts.
+    """
+    scheme = urlsplit(url).scheme.lower()
+    if scheme not in ("http", "https"):
+        raise UpstreamError(f"refusing to fetch a {scheme or 'schemeless'} URL")
     request = urllib.request.Request(url, headers={**_DEFAULT_HEADERS, **(headers or {})})
-    return urllib.request.urlopen(request, timeout=timeout)
+    if allowed_hosts is None:
+        return urllib.request.urlopen(request, timeout=timeout)
+    opener = urllib.request.build_opener(_AllowlistRedirects(allowed_hosts))
+    return opener.open(request, timeout=timeout)
 
 
 def _fetch_live(
-    url: str, *, timeout: float, headers: dict | None, retries: int, want_json: bool
+    url: str,
+    *,
+    timeout: float,
+    headers: dict | None,
+    retries: int,
+    want_json: bool,
+    allowed_hosts: frozenset[str] | None = None,
+    max_bytes: int | None = None,
 ) -> tuple[bytes, str]:
     """Fetch with backoff. Returns ``(body, charset)``.
 
@@ -164,8 +195,18 @@ def _fetch_live(
     last_error: Exception | None = None
     for attempt in range(attempts):
         try:
-            with _open(url, timeout, headers) as resp:
-                return resp.read(), _charset_for(url, resp.headers)
+            opened = (
+                _open(url, timeout, headers)
+                if allowed_hosts is None
+                else _open(url, timeout, headers, allowed_hosts)
+            )
+            with opened as resp:
+                if max_bytes is None:
+                    return resp.read(), _charset_for(url, resp.headers)
+                body = resp.read(max_bytes + 1)
+                if len(body) > max_bytes:
+                    raise UpstreamError(f"{url}: body is larger than {max_bytes} bytes")
+                return body, _charset_for(url, resp.headers)
         except urllib.error.HTTPError as err:
             if err.code in _RETRY_STATUSES:
                 last_error = err
@@ -204,10 +245,27 @@ def fetch_json(
 
 
 def fetch_bytes(
-    url: str, *, timeout: float = 30, headers: dict | None = None, retries: int = 3
+    url: str,
+    *,
+    timeout: float = 30,
+    headers: dict | None = None,
+    retries: int = 3,
+    allowed_hosts: frozenset[str] | None = None,
+    max_bytes: int | None = None,
 ) -> bytes:
-    """GET ``url`` and return the raw body (PDFs, HTML); demo mode reads the routed fixture."""
+    """GET ``url`` and return the raw body (PDFs, HTML); demo mode reads the routed fixture.
+
+    ``allowed_hosts`` limits redirects to those hosts; ``max_bytes`` caps the body.
+    """
     if is_demo():
         return _fixture_file(url).read_bytes()
-    body, _ = _fetch_live(url, timeout=timeout, headers=headers, retries=retries, want_json=False)
+    body, _ = _fetch_live(
+        url,
+        timeout=timeout,
+        headers=headers,
+        retries=retries,
+        want_json=False,
+        allowed_hosts=allowed_hosts,
+        max_bytes=max_bytes,
+    )
     return body

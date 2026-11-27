@@ -33,6 +33,7 @@ from urllib.parse import unquote
 from common import cdsco, dynamo, ingest_runs, s3
 from common.cdsco import canonical_month
 from common.demo_mode import is_demo
+from common.safe_fetch import ALLOWED_PDF_HOSTS, UnsafeUrl, check_pdf_url
 
 Result = tuple[int, dict]
 
@@ -160,7 +161,17 @@ def run_ingest(_params: dict, event: dict) -> Result:
         "adapter": str(body.get("adapter") or "pdf"),
         "force": bool(body.get("force", True)),
     }
-    for key in ("pdf_url", "num_id", "month", "lab_scope"):
+    if body.get("pdf_url"):
+        # The caller is anonymous and the Fetch step downloads this URL into the raw bucket:
+        # only an https URL on a CDSCO host may start a run (common.safe_fetch).
+        try:
+            payload["pdf_url"] = check_pdf_url(body["pdf_url"])
+        except UnsafeUrl as exc:
+            return 400, {
+                "error": f"pdf_url rejected: {exc}",
+                "allowed_hosts": sorted(ALLOWED_PDF_HOSTS),
+            }
+    for key in ("num_id", "month", "lab_scope"):
         if body.get(key):
             payload[key] = str(body[key])
     if payload.get("month"):
