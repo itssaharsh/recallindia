@@ -29,13 +29,13 @@ September; everything in this section is from 27 November 2026.
 I ran the AWS Well-Architected Review skill (**`aws-well-architected-review`**) of Agent Toolkit for AWS on
 this repository from Claude Code:
 three pillar runs (Security, Reliability, Operational Excellence), 143 best-practice pages read from
-the live framework, 42 findings. One was Critical (SEC11-BP02, SEC05-BP02): `POST /ingest/run` took a
+the live framework, 42 findings ([what each run called](docs/well-architected/security/tool-calls.md), taken from the session transcript). One was Critical (SEC11-BP02, SEC05-BP02): `POST /ingest/run` took a
 `pdf_url` from anyone, a Lambda fetched it unchecked and stored the bytes in S3, and
 `GET /ingest/pdf` handed out a download link.
 
 | | Before the fix | After the fix |
 |---|---|---|
-| Hostile URLs the public API accepted, of 12 | 12 | 0 |
+| Hostile URLs accepted, of 12 | 12 (on a copy of the stack at the same commit) | 0 (on the copy and on the live API) |
 | `file:///etc/passwd` asked of the **live** API | accepted; 89 bytes downloaded back | HTTP 400, nothing started |
 | That downloaded file, asked for again | served to anyone | HTTP 404 (nothing deleted) |
 | Had anyone used the hole? | | No: 32 runs in the stack's life, one with a `pdf_url`, the canary |
