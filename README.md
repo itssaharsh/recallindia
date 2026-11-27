@@ -4,8 +4,10 @@
 
 - **Live:** https://recallindia.d2jn22qjgettr5.amplifyapp.com
 - **Public API:** https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com/v1/notices
-- **Video:** _(link to follow)_
-- Built for the WeMakeDevs × AWS **First Commit** hackathon, 17–20 Sep 2026.
+- Built for the WeMakeDevs × AWS **First Commit** hackathon, 17–20 Sep 2026, and live on AWS since.
+- **November 2026: an agent reviewed it.** The Agent Toolkit Well-Architected Review skill found one
+  Critical: one anonymous request could make a Lambda read its own disk and hand the bytes back.
+  It is fixed, and measured on the live system: [the review, the fix, the evidence](docs/well-architected/README.md).
 
 ![The landing page: when your medicine fails a quality test, nobody tells you](docs/media/ui-landing.png)
 
@@ -16,6 +18,60 @@
 | The case: approve, seal, write, verify | The tamper test |
 |---|---|
 | ![A verified case with its claim letter and evidence certificate](docs/media/ui-case-verified.png) | ![The certificate after a one-byte tamper: SIGNATURE INVALID](docs/media/ui-case-invalid.png) |
+
+---
+
+## For judges: the review and the fix, in one minute
+
+For AWS Builder Center's *Let the Agent Review you* (Nov 2026). The product above was built in
+September; everything in this section is from 27 November 2026.
+
+I ran the Agent Toolkit **`aws-well-architected-review`** skill on this repository from Claude Code:
+three pillar runs (Security, Reliability, Operational Excellence), 143 best-practice pages read from
+the live framework, 42 findings. One was Critical (SEC11-BP02, SEC05-BP02): `POST /ingest/run` took a
+`pdf_url` from anyone, a Lambda fetched it unchecked and stored the bytes in S3, and
+`GET /ingest/pdf` handed out a download link.
+
+| | Before the fix | After the fix |
+|---|---|---|
+| Hostile URLs the public API accepted, of 12 | 12 | 0 |
+| `file:///etc/passwd` asked of the **live** API | accepted; 89 bytes downloaded back | HTTP 400, nothing started |
+| Burst of 20 anonymous requests | all reach the function | 16 stopped at API Gateway, 4 refused |
+| The site's own ingest | works | works: 57 rows in, 55 notices out |
+| Tests | 860 pass | 972 pass |
+
+Replay it against the live API (Python 3.11 or later, nothing to install):
+
+```
+$ python3 scripts/ingest_url_probe.py https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com
+ #  result    http  what the caller asked for                 pdf_url
+ 1  REFUSED   400   a file on the function's own disk         file:///etc/passwd
+ 2  REFUSED   400   the function's own source                 file:///var/task/cdsco_fetch.py
+ 3  REFUSED   400   bytes of the caller's choosing            data:application/pdf;base64,JVBERi0xLjcK
+ 4  REFUSED   400   another scheme                            ftp://example.com/alert.pdf
+ 5  REFUSED   400   plain http                                http://example.com/alert.pdf
+ 6  REFUSED   400   the cloud metadata address                http://169.254.169.254/latest/meta-data/
+ 7  REFUSED   400   the function's own loopback               http://localhost:1/
+ 8  REFUSED   400   another host                              https://example.com/
+ 9  REFUSED   400   another host, named like a stored alert   https://example.com/CDSCO_NSQ_june25.pdf
+10  REFUSED   400   a lookalike of the CDSCO host             https://cdsco.gov.in.example.com/alert.pdf
+11  REFUSED   400   the CDSCO host as a user name             https://cdsco.gov.in@example.com/alert.pdf
+12  REFUSED   400   the CDSCO host in the query               https://example.com/alert.pdf?host=cdsco.gov.in
+0 of 12 hostile URLs accepted, 12 refused
+```
+
+The fix is one rule in four places: API Gateway throttles the route; the API refuses any URL that is
+not https on a CDSCO host before a run starts; the Fetch step checks again
+([`backend/common/safe_fetch.py`](backend/common/safe_fetch.py)); and bytes that are not a PDF are
+never stored. The three reports, all 143 ledger rows and every before and after output are in
+[`docs/well-architected/`](docs/well-architected/README.md).
+
+| Judging line | Where it is met |
+|---|---|
+| Technical innovation and originality: "how clever the fix is and how well you used the skill's review to find it" | The review found a chain across three files that no single file shows; the fix is defence in depth at the edge, the API, the Fetch step and the bucket: [the finding](docs/well-architected/security/report.md), [the rule](backend/common/safe_fetch.py) |
+| Craft and execution: "the change is correct, reliable and well implemented, and the before and after is clear" | 112 new tests; tested on a copy of the stack, then a reviewed change set on live; the same probe before and after: [evidence](docs/well-architected/README.md#before-and-after) |
+| Usefulness and impact: "how much the fix improves the build, and who benefits" | The function behind this request can write to the recall feed that households act on; its credentials are no longer one request away |
+| Creativity and storytelling: "how clearly the write-up and video tell the before and after story" | This section, and the write-up and video linked from the Builder Center page |
 
 ---
 
