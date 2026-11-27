@@ -92,6 +92,8 @@ All times UTC, 27 November 2026. The fix was written before the "before" runs we
 
 The second report names the fix as a strength ("PDF fetching is limited to https CDSCO hosts with a size cap and PDF check") and what is left of SEC05-BP02 is that only one anonymous route is throttled, which is accurate.
 
+The second run was not blind: this folder was removed from its working copy, but the README and the code comments describe the fix and the reviewing agent could read them.
+
 The second run also reports 0 High findings where the first reported 2. That difference is **not** the fix. The two runs are independent passes by a reviewing agent and do not score every row alike: the missing authentication is High in the first run and Medium in the second, and one High finding of the first run is absent from the second although the code behind it has not changed. Both are still open and are counted here at the first run's severity.
 
 ## Replay it
