@@ -288,7 +288,9 @@ def test_normalise_consumes_extract_rows_without_re_extracting(monkeypatch):
     state["fetch"] = cdsco_fetch.handler(state, None)
     state["extract"] = cdsco_extract.handler(state, None)
     monkeypatch.setattr(cdsco_extract, "extract_rows", lambda *a, **k: pytest.fail("re-extracted"))
-    monkeypatch.setattr(cdsco_normalise, "fetch_allowed_pdf", lambda *a, **k: pytest.fail("downloaded"))
+    monkeypatch.setattr(
+        cdsco_normalise, "fetch_allowed_pdf", lambda *a, **k: pytest.fail("downloaded")
+    )
 
     inline = cdsco_normalise.handler(state, None)
     assert not inline["degraded"] and inline["notices_out"] >= 55

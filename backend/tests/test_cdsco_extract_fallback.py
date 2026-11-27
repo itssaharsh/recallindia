@@ -356,7 +356,9 @@ def test_handler_degrades_on_upstream_failure(monkeypatch):
 
 def test_handler_refuses_a_degraded_or_empty_fetch(monkeypatch):
     """Inside the state machine the default June 2025 URL is never a fallback."""
-    monkeypatch.setattr(cdsco_extract, "fetch_allowed_pdf", lambda *a, **k: pytest.fail("downloaded"))
+    monkeypatch.setattr(
+        cdsco_extract, "fetch_allowed_pdf", lambda *a, **k: pytest.fail("downloaded")
+    )
     arn = "arn:x:execution:sm:run-degraded-fetch"
     state = {
         "run": {"execution_arn": arn},

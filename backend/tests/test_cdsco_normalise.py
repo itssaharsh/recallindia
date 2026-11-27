@@ -437,7 +437,9 @@ def _prefixes() -> set[str]:
 
 
 def test_handler_refuses_a_degraded_upstream_step(monkeypatch):
-    monkeypatch.setattr(cdsco_normalise, "fetch_allowed_pdf", lambda *a, **k: pytest.fail("downloaded"))
+    monkeypatch.setattr(
+        cdsco_normalise, "fetch_allowed_pdf", lambda *a, **k: pytest.fail("downloaded")
+    )
     degraded_fetch = {"adapter": "cdsco_pdf", "degraded": True, "error": "UpstreamError: 503"}
     out = cdsco_normalise.handler({"adapter": "pdf", "fetch": degraded_fetch}, None)
     assert out["degraded"] is True and out["error"].endswith("fetch degraded: UpstreamError: 503")
