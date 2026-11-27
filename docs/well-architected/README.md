@@ -12,6 +12,12 @@ and the same for Reliability and for Operational Excellence. Each run is a pilla
 | Reliability | `20261127T200500Z-q7m2` | 63 of 63 | 2 High, 8 Medium, 3 Low | [report](reliability/report.md) | [18 files](reliability/ledger/) |
 | Operational Excellence | `20261127T200448Z-q7m2` | 28 of 28 | 1 High, 5 Medium, 3 Low | [report](operational-excellence/report.md) | [10 files](operational-excellence/ledger/) |
 
+After the fix, the Security review was run a second time on the fixed code (commit `1f2e7bc`), as a new run with this folder removed from the working copy:
+
+| Pillar | Run id | Best-practice pages read | Findings | Report | Evidence ledger | The skill's working files |
+|---|---|---|---|---|---|---|
+| Security, after the fix | `20261127T212230Z-q7m2` | 52 of 52 | 0 Critical, 0 High, 11 Medium, 3 Low | [report](security-after-fix/report.md) | [15 files](security-after-fix/ledger/) | [manifest, shard plan, progress log](security-after-fix/run-files/) |
+
 The framework index read at review time (`toc-contents.json`, 34,791 characters) lists 261 best practices in 7 units; these runs cover 143 of them. A ledger row holds, for one best practice: the page URL, how it was retrieved, its length, a quote from its opening and one from its end, the status, and the file and line the status rests on. The skill states that these rows are checked by the reviewing agent, not machine-verified.
 
 ## The finding that was fixed
@@ -48,6 +54,19 @@ Recorded from AWS API responses (each file says so on its first line):
 - [`live-cloudwatch-executions.txt`](evidence/live-cloudwatch-executions.txt): 2 executions started on the live ingest state machine in the five minutes from 20:53, the canary and the legitimate run. The 32 hostile requests sent after the fix started none.
 - [`live-change-set.txt`](evidence/live-change-set.txt): the two CloudFormation change sets, 31 and 30 changes, no table, bucket or key in either.
 - [`live-audit-prior-use.txt`](evidence/live-audit-prior-use.txt): had anyone used the hole before? 32 executions in the stack's life, one with a `pdf_url` (the canary); 23 CDSCO alert PDFs in the bucket plus the canary's file. No.
+
+## What the second run does and does not show
+
+| Row | First run (`c978bc9`) | Second run (`1f2e7bc`) |
+|---|---|---|
+| SEC11-BP02, the row the Critical finding sat on | Partially Implemented, Critical | Partially Implemented, Low |
+| SEC05-BP02, the second row it cited | Partially Implemented, High | Partially Implemented, Medium |
+| Critical findings | 1 | 0 |
+| Security maturity | 2 of 5 | 3 of 5 |
+
+The second report names the fix as a strength ("PDF fetching is limited to https CDSCO hosts with a size cap and PDF check") and what is left of SEC05-BP02 is that only one anonymous route is throttled, which is accurate.
+
+The second run also reports 0 High findings where the first reported 2. That difference is **not** the fix. The two runs are independent passes by a reviewing agent and do not score every row alike: the missing authentication is High in the first run and Medium in the second, and one High finding of the first run is absent from the second although the code behind it has not changed. Both are still open and are counted here at the first run's severity.
 
 ## Replay it
 

@@ -40,6 +40,7 @@ the live framework, 42 findings. One was Critical (SEC11-BP02, SEC05-BP02): `POS
 | Had anyone used the hole? | | No: 32 runs in the stack's life, one with a `pdf_url`, the canary |
 | Burst of 20 anonymous requests | all reach the function | 16 stopped at API Gateway, 4 refused |
 | The site's own ingest | works | works: 57 rows in, 55 notices out |
+| The skill's own Security review, run again | 1 Critical | 0 Critical ([what that does and does not show](docs/well-architected/README.md#what-the-second-run-does-and-does-not-show)) |
 | Tests | 860 pass | 975 pass |
 
 Replay it against the live API (Python 3.11 or later, nothing to install):
