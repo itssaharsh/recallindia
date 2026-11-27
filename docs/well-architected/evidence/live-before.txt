@@ -1,0 +1,6 @@
+RecallIndia ingest URL probe  https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com  2026-11-27T20:54:36Z
+ #  result    http  what the caller asked for                 pdf_url
+ 1  ACCEPTED  202   a file on the function's own disk         file:///etc/passwd
+      run ingest-20261127205422-8542: FAILED; bucket: cdsco/passwd.pdf
+1 of 1 hostile URLs accepted, 0 refused
+retrieve cdsco/passwd.pdf: HTTP 200; 89 bytes; a PDF: False; sha256 9c33d12dc4f9acb2…; first line: root:x:0:0:root:/:/sbin/nologin

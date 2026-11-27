@@ -1,0 +1,15 @@
+{
+ "api": "https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com",
+ "at": "2026-11-27T20:56:52.632182+00:00",
+ "probes": [],
+ "control": {
+  "http": 202,
+  "result": "ACCEPTED",
+  "run_id": "ingest-20261127205653-1739",
+  "run_status": "SUCCEEDED",
+  "stored_key": "cdsco/CDSCO_NSQ_june25.pdf",
+  "rows_in": 57,
+  "notices_out": 55,
+  "error": null
+ }
+}

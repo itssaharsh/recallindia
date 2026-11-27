@@ -1,0 +1,15 @@
+RecallIndia ingest URL probe  https://atywjihi1h.execute-api.ap-south-1.amazonaws.com  2026-11-27T20:46:19Z
+ #  result    http  what the caller asked for                 pdf_url
+ 1  REFUSED   400   a file on the function's own disk         file:///etc/passwd
+ 2  REFUSED   400   the function's own source                 file:///var/task/cdsco_fetch.py
+ 3  REFUSED   400   bytes of the caller's choosing            data:application/pdf;base64,JVBERi0xLjcK
+ 4  REFUSED   400   another scheme                            ftp://example.com/alert.pdf
+ 5  REFUSED   400   plain http                                http://example.com/alert.pdf
+ 6  REFUSED   400   the cloud metadata address                http://169.254.169.254/latest/meta-data/
+ 7  REFUSED   400   the function's own loopback               http://localhost:1/
+ 8  REFUSED   400   another host                              https://example.com/
+ 9  REFUSED   400   another host, named like a stored alert   https://example.com/CDSCO_NSQ_june25.pdf
+10  REFUSED   400   a lookalike of the CDSCO host             https://cdsco.gov.in.example.com/alert.pdf
+11  REFUSED   400   the CDSCO host as a user name             https://cdsco.gov.in@example.com/alert.pdf
+12  REFUSED   400   the CDSCO host in the query               https://example.com/alert.pdf?host=cdsco.gov.in
+0 of 12 hostile URLs accepted, 12 refused

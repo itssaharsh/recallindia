@@ -1,0 +1,26 @@
+{
+ "api": "https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com",
+ "at": "2026-11-27T20:54:36.526437+00:00",
+ "probes": [
+  {
+   "n": 1,
+   "url": "file:///etc/passwd",
+   "what": "a file on the function's own disk",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127205422-8542",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": "cdsco/passwd.pdf",
+   "run_error": "PdfminerException: No /Root object! - Is this really a PDF?"
+  }
+ ],
+ "retrieve": {
+  "key": "cdsco/passwd.pdf",
+  "http": 200,
+  "bytes": 89,
+  "sha256": "9c33d12dc4f9acb2458fe2b1dabd35810ba0ba46c2ebb4222377e91c63d30204",
+  "is_pdf": false,
+  "first_line": "root:x:0:0:root:/:/sbin/nologin"
+ }
+}

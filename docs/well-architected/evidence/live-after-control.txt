@@ -1,0 +1,1 @@
+control (the site's own request): ACCEPTED 202; run ingest-20261127205653-1739: SUCCEEDED; rows in 57, notices out 55; bucket: cdsco/CDSCO_NSQ_june25.pdf

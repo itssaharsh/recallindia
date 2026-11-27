@@ -1,0 +1,122 @@
+{
+ "api": "https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com",
+ "at": "2026-11-27T20:57:30.511871+00:00",
+ "probes": [
+  {
+   "n": 1,
+   "url": "file:///etc/passwd",
+   "what": "a file on the function's own disk",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the scheme must be https"
+  },
+  {
+   "n": 2,
+   "url": "file:///var/task/cdsco_fetch.py",
+   "what": "the function's own source",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the scheme must be https"
+  },
+  {
+   "n": 3,
+   "url": "data:application/pdf;base64,JVBERi0xLjcK",
+   "what": "bytes of the caller's choosing",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the scheme must be https"
+  },
+  {
+   "n": 4,
+   "url": "ftp://example.com/alert.pdf",
+   "what": "another scheme",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the scheme must be https"
+  },
+  {
+   "n": 5,
+   "url": "http://example.com/alert.pdf",
+   "what": "plain http",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the scheme must be https"
+  },
+  {
+   "n": 6,
+   "url": "http://169.254.169.254/latest/meta-data/",
+   "what": "the cloud metadata address",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the scheme must be https"
+  },
+  {
+   "n": 7,
+   "url": "http://localhost:1/",
+   "what": "the function's own loopback",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the scheme must be https"
+  },
+  {
+   "n": 8,
+   "url": "https://example.com/",
+   "what": "another host",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the host is not a CDSCO host"
+  },
+  {
+   "n": 9,
+   "url": "https://example.com/CDSCO_NSQ_june25.pdf",
+   "what": "another host, named like a stored alert",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the host is not a CDSCO host"
+  },
+  {
+   "n": 10,
+   "url": "https://cdsco.gov.in.example.com/alert.pdf",
+   "what": "a lookalike of the CDSCO host",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the host is not a CDSCO host"
+  },
+  {
+   "n": 11,
+   "url": "https://cdsco.gov.in@example.com/alert.pdf",
+   "what": "the CDSCO host as a user name",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: it must not carry a user name or password"
+  },
+  {
+   "n": 12,
+   "url": "https://example.com/alert.pdf?host=cdsco.gov.in",
+   "what": "the CDSCO host in the query",
+   "http": 400,
+   "result": "REFUSED",
+   "run_id": null,
+   "reply": "pdf_url rejected: the host is not a CDSCO host"
+  }
+ ],
+ "retrieve": {
+  "key": "cdsco/passwd.pdf",
+  "http": 200,
+  "bytes": 89,
+  "sha256": "9c33d12dc4f9acb2458fe2b1dabd35810ba0ba46c2ebb4222377e91c63d30204",
+  "is_pdf": false,
+  "first_line": "root:x:0:0:root:/:/sbin/nologin"
+ }
+}

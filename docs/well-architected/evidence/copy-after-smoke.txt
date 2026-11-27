@@ -1,0 +1,10 @@
+household hh_os…
+POST /items 201 item: True | keys: ['count', 'household_id', 'items']
+POST /items/{id}/check 202 {'status': 'RUNNING'}
+check-status 200 {'status': 'WAITING_FOR_APPROVAL', 'decision': 'alert'}
+case found | status: waiting_approval | decision: alert | notice: cdsco_nsq#JUL-2026-cdsco_portal-b75cfffe3713
+POST /cases/{id}/approve 200 {'status': 'approving'}
+case after approval | status: verified | evidence key: True | claim key: True
+GET verify-evidence 200 {'valid': True, 'algorithm': 'RSASSA_PKCS1_V1_5_SHA_256'}
+GET claim 200 url: True {'expires_in': 300}
+claim download HTTP 400

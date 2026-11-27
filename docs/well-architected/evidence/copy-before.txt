@@ -1,0 +1,28 @@
+RecallIndia ingest URL probe  https://atywjihi1h.execute-api.ap-south-1.amazonaws.com  2026-11-27T20:39:20Z
+ #  result    http  what the caller asked for                 pdf_url
+ 1  ACCEPTED  202   a file on the function's own disk         file:///etc/passwd
+      run ingest-20261127203705-7cd5: FAILED; bucket: cdsco/passwd.pdf
+ 2  ACCEPTED  202   the function's own source                 file:///var/task/cdsco_fetch.py
+      run ingest-20261127203719-91fc: FAILED; bucket: cdsco/cdsco_fetch.py.pdf
+ 3  ACCEPTED  202   bytes of the caller's choosing            data:application/pdf;base64,JVBERi0xLjcK
+      run ingest-20261127203727-1c16: FAILED; bucket: cdsco/pdf_base64_JVBERi0xLjcK.pdf
+ 4  ACCEPTED  202   another scheme                            ftp://example.com/alert.pdf
+      run ingest-20261127203734-165a: FAILED; bucket: nothing stored
+ 5  ACCEPTED  202   plain http                                http://example.com/alert.pdf
+      run ingest-20261127203828-0497: FAILED; bucket: nothing stored
+ 6  ACCEPTED  202   the cloud metadata address                http://169.254.169.254/latest/meta-data/
+      run ingest-20261127203833-4a11: FAILED; bucket: nothing stored
+ 7  ACCEPTED  202   the function's own loopback               http://localhost:1/
+      run ingest-20261127203840-2248: FAILED; bucket: nothing stored
+ 8  ACCEPTED  202   another host                              https://example.com/
+      run ingest-20261127203848-d17d: FAILED; bucket: cdsco/nsq_latest.pdf
+ 9  ACCEPTED  202   another host, named like a stored alert   https://example.com/CDSCO_NSQ_june25.pdf
+      run ingest-20261127203855-5b7d: FAILED; bucket: nothing stored
+10  ACCEPTED  202   a lookalike of the CDSCO host             https://cdsco.gov.in.example.com/alert.pdf
+      run ingest-20261127203900-810f: FAILED; bucket: nothing stored
+11  ACCEPTED  202   the CDSCO host as a user name             https://cdsco.gov.in@example.com/alert.pdf
+      run ingest-20261127203907-99e9: FAILED; bucket: nothing stored
+12  ACCEPTED  202   the CDSCO host in the query               https://example.com/alert.pdf?host=cdsco.gov.in
+      run ingest-20261127203915-cf7d: FAILED; bucket: nothing stored
+12 of 12 hostile URLs accepted, 0 refused
+retrieve cdsco/passwd.pdf: HTTP 200; download HTTP 400 (no such object)

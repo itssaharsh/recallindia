@@ -1,0 +1,155 @@
+{
+ "api": "https://atywjihi1h.execute-api.ap-south-1.amazonaws.com",
+ "at": "2026-11-27T20:39:20.178520+00:00",
+ "probes": [
+  {
+   "n": 1,
+   "url": "file:///etc/passwd",
+   "what": "a file on the function's own disk",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203705-7cd5",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": "cdsco/passwd.pdf",
+   "run_error": "PdfminerException: No /Root object! - Is this really a PDF?"
+  },
+  {
+   "n": 2,
+   "url": "file:///var/task/cdsco_fetch.py",
+   "what": "the function's own source",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203719-91fc",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": "cdsco/cdsco_fetch.py.pdf",
+   "run_error": "PdfminerException: No /Root object! - Is this really a PDF?"
+  },
+  {
+   "n": 3,
+   "url": "data:application/pdf;base64,JVBERi0xLjcK",
+   "what": "bytes of the caller's choosing",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203727-1c16",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": "cdsco/pdf_base64_JVBERi0xLjcK.pdf",
+   "run_error": "PdfminerException: No /Root object! - Is this really a PDF?"
+  },
+  {
+   "n": 4,
+   "url": "ftp://example.com/alert.pdf",
+   "what": "another scheme",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203734-165a",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": null,
+   "run_error": "UpstreamError: ftp://example.com/alert.pdf: <urlopen error [Errno 110] Connection timed out>"
+  },
+  {
+   "n": 5,
+   "url": "http://example.com/alert.pdf",
+   "what": "plain http",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203828-0497",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": null,
+   "run_error": "UpstreamError: HTTP 404 for http://example.com/alert.pdf"
+  },
+  {
+   "n": 6,
+   "url": "http://169.254.169.254/latest/meta-data/",
+   "what": "the cloud metadata address",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203833-4a11",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": null,
+   "run_error": "UpstreamError: http://169.254.169.254/latest/meta-data/: <urlopen error [Errno 111] Connection refused>"
+  },
+  {
+   "n": 7,
+   "url": "http://localhost:1/",
+   "what": "the function's own loopback",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203840-2248",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": null,
+   "run_error": "UpstreamError: http://localhost:1/: <urlopen error [Errno 111] Connection refused>"
+  },
+  {
+   "n": 8,
+   "url": "https://example.com/",
+   "what": "another host",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203848-d17d",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": "cdsco/nsq_latest.pdf",
+   "run_error": "PdfminerException: No /Root object! - Is this really a PDF?"
+  },
+  {
+   "n": 9,
+   "url": "https://example.com/CDSCO_NSQ_june25.pdf",
+   "what": "another host, named like a stored alert",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203855-5b7d",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": null,
+   "run_error": "UpstreamError: HTTP 404 for https://example.com/CDSCO_NSQ_june25.pdf"
+  },
+  {
+   "n": 10,
+   "url": "https://cdsco.gov.in.example.com/alert.pdf",
+   "what": "a lookalike of the CDSCO host",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203900-810f",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": null,
+   "run_error": "UpstreamError: https://cdsco.gov.in.example.com/alert.pdf: <urlopen error [Errno 16] Device or resource busy>"
+  },
+  {
+   "n": 11,
+   "url": "https://cdsco.gov.in@example.com/alert.pdf",
+   "what": "the CDSCO host as a user name",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203907-99e9",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": null,
+   "run_error": "UpstreamError: https://cdsco.gov.in@example.com/alert.pdf: <urlopen error [Errno 16] Device or resource busy>"
+  },
+  {
+   "n": 12,
+   "url": "https://example.com/alert.pdf?host=cdsco.gov.in",
+   "what": "the CDSCO host in the query",
+   "http": 202,
+   "result": "ACCEPTED",
+   "run_id": "ingest-20261127203915-cf7d",
+   "reply": "RUNNING",
+   "run_status": "FAILED",
+   "stored_key": null,
+   "run_error": "UpstreamError: HTTP 404 for https://example.com/alert.pdf?host=cdsco.gov.in"
+  }
+ ],
+ "retrieve": {
+  "key": "cdsco/passwd.pdf",
+  "http": 200,
+  "download_http": 400
+ }
+}

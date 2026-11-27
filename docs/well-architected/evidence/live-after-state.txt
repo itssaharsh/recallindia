@@ -1,0 +1,13 @@
+== live state after (2026-11-27T20:57:33Z)
+{"ok": true, "demo": false, "search_rows": 6714}
+total notices 6714
+cdsco_nsq cdsco_portal source health= healthy degraded= False last_success_at= 2026-11-27T18:24:08Z
+cdsco_nsq cdsco_pdf source health= healthy degraded= False last_success_at= 2026-11-27T20:57:13Z
+cpsc cpsc source health= healthy degraded= False last_success_at= 2026-11-27T20:54:31Z
+nhtsa nhtsa source health= healthy degraded= False last_success_at= 2026-11-27T20:54:13Z
+openfda openfda source health= healthy degraded= False last_success_at= 2026-11-27T20:54:02Z
+run ingest-20261127205653-1739 SUCCEEDED cdsco/CDSCO_NSQ_june25.pdf
+run ingest-20261127205422-8542 FAILED cdsco/passwd.pdf
+run ingest-20261022111548-99e0 SUCCEEDED cdsco/CDSCO_NSQ_june25.pdf
+site 200
+site /ingest 301

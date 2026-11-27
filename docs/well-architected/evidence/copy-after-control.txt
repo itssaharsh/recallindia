@@ -1,0 +1,2 @@
+0 of 0 hostile URLs accepted, 0 refused
+control (the site's own request): ACCEPTED 202; run ingest-20261127204625-d3a3: SUCCEEDED; rows in 57, notices out 55; bucket: cdsco/CDSCO_NSQ_june25.pdf
