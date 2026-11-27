@@ -557,7 +557,7 @@ def _live(monkeypatch, record: dict) -> _FakeSfnRuns:
     from ingest import cdsco_extract
 
     # the fixture PDF's rows, read while DEMO_MODE is still on (no network in tests)
-    pdf = cdsco_extract.fetch_bytes(cdsco_extract.JUNE_2025_PDF_URL)
+    pdf = cdsco_extract.fetch_allowed_pdf(cdsco_extract.JUNE_2025_PDF_URL)
     extracted = cdsco_extract.extract_rows(pdf, s3_key=None)
     payload = json.dumps({**extracted, "method": "textract"}).encode()
     monkeypatch.setenv("DEMO_MODE", "0")

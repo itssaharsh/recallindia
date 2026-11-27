@@ -346,7 +346,7 @@ def test_handler_degrades_on_upstream_failure(monkeypatch):
     def boom(url, **kw):
         raise RuntimeError("cdsco.gov.in unreachable")
 
-    monkeypatch.setattr(cdsco_extract, "fetch_bytes", boom)
+    monkeypatch.setattr(cdsco_extract, "fetch_allowed_pdf", boom)
     out = cdsco_extract.handler({"run": {"execution_arn": "arn:x:execution:sm:run-bad"}}, None)
     assert out["degraded"] is True and "unreachable" in out["error"]
     run = read_run("run-bad")
@@ -356,7 +356,7 @@ def test_handler_degrades_on_upstream_failure(monkeypatch):
 
 def test_handler_refuses_a_degraded_or_empty_fetch(monkeypatch):
     """Inside the state machine the default June 2025 URL is never a fallback."""
-    monkeypatch.setattr(cdsco_extract, "fetch_bytes", lambda *a, **k: pytest.fail("downloaded"))
+    monkeypatch.setattr(cdsco_extract, "fetch_allowed_pdf", lambda *a, **k: pytest.fail("downloaded"))
     arn = "arn:x:execution:sm:run-degraded-fetch"
     state = {
         "run": {"execution_arn": arn},
@@ -371,7 +371,7 @@ def test_handler_refuses_a_degraded_or_empty_fetch(monkeypatch):
     out = cdsco_extract.handler({"fetch": {"adapter": "cdsco_pdf", "degraded": False}}, None)
     assert out["degraded"] is True and "neither pdf_s3_key nor pdf_url" in out["error"]
     # a top-level pdf_url (direct invoke through the machine) still works
-    monkeypatch.setattr(cdsco_extract, "fetch_bytes", lambda url, **k: FIXTURE.read_bytes())
+    monkeypatch.setattr(cdsco_extract, "fetch_allowed_pdf", lambda url, **k: FIXTURE.read_bytes())
     ok = cdsco_extract.handler(
         {"fetch": {"adapter": "cdsco_pdf"}, "pdf_url": "https://cdsco.gov.in/x.pdf"}, None
     )

@@ -157,7 +157,12 @@ class _AllowlistRedirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _open(url: str, timeout: float, headers: dict | None, allowed_hosts: frozenset[str] | None = None):
+def _open(
+    url: str,
+    timeout: float,
+    headers: dict | None,
+    allowed_hosts: frozenset[str] | None = None,
+):
     """Single urllib request with the browser-like default headers merged in.
 
     Only http(s): urllib would also open ``file:``, ``ftp:`` and ``data:`` URLs, and no caller

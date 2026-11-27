@@ -2,8 +2,8 @@
 """Ask a deployed RecallIndia API to ingest twelve URLs it must refuse, and print what it did.
 
     python3 scripts/ingest_url_probe.py https://<api-id>.execute-api.ap-south-1.amazonaws.com
-    python3 scripts/ingest_url_probe.py <api> --follow            # also wait for each accepted run
-    python3 scripts/ingest_url_probe.py <api> --control           # the site's own request, end to end
+    python3 scripts/ingest_url_probe.py <api> --follow     # also wait for each accepted run
+    python3 scripts/ingest_url_probe.py <api> --control    # the site's own request, end to end
     python3 scripts/ingest_url_probe.py <api> --retrieve cdsco/passwd.pdf
 
 ``POST /ingest/run`` is anonymous. Each row sends one ``pdf_url`` that is not a CDSCO alert:
