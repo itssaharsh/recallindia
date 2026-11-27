@@ -1,8 +1,8 @@
-Transcribed from the capture used in the video and in docs/media/wa-after-live.png: two commands
-run against the live API for the video, 27 Nov 2026, 21:33 UTC (after both changes).
+Transcribed from the screen capture used in the video and in docs/media/wa-after-live.png: two commands
+run in a real terminal against the live API for the video, 27 Nov 2026, 22:53 UTC (after both changes).
 
 $ python3 scripts/ingest_url_probe.py https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com
-RecallIndia ingest URL probe  https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com  2026-11-27T21:33:56Z
+RecallIndia ingest URL probe  https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com  2026-11-27T22:53:28Z
  #  result    http  what the caller asked for                 pdf_url
  1  REFUSED   400   a file on the function's own disk         file:///etc/passwd
  2  REFUSED   400   the function's own source                 file:///var/task/cdsco_fetch.py

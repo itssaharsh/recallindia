@@ -24,9 +24,9 @@ What each run actually called on the AWS MCP server, extracted by script from th
 
 The framework index read at review time (`toc-contents.json`, 34,791 characters) lists 261 best practices in 7 units; these runs cover 143 of them. A ledger row holds, for one best practice: the page URL, how it was retrieved, its length, a quote from its opening and one from its end, the status, and the file and line the status rests on. The skill states that these rows are checked by the reviewing agent, not machine-verified.
 
-![Before: the live API accepts file:///etc/passwd and hands the file back](../media/wa-before-live.png)
+![Before, typeset from the recorded output: the live API accepts file:///etc/passwd and hands the file back](../media/wa-before-live.png)
 
-![After: the same probe against the live API](../media/wa-after-live.png)
+![After, a screen capture of a real terminal: the same probe against the live API, and the leftover file answering 404](../media/wa-after-live.png)
 
 ## The finding that was fixed
 
@@ -48,7 +48,7 @@ All times UTC, 27 November 2026. Each file in [`evidence/`](evidence/) is the ou
 | Twelve hostile URLs, copy of the stack | 12 accepted, 4 left bytes in the bucket: [`copy-before.txt`](evidence/copy-before.txt) | 0 accepted: [`copy-after.txt`](evidence/copy-after.txt) |
 | `file:///etc/passwd`, live | accepted; 89 bytes downloaded through the public link, 20:54: [`live-before.txt`](evidence/live-before.txt) | HTTP 400, 20:57: [`live-after.txt`](evidence/live-after.txt) |
 | The file that request left in the live bucket | served to anyone, still at 20:57 (last line of [`live-after.txt`](evidence/live-after.txt)) | HTTP 404 from 21:28, nothing deleted: [`live-after-download-route.txt`](evidence/live-after-download-route.txt) |
-| Twelve hostile URLs, live | not run before the fix | 0 accepted: [`live-after.txt`](evidence/live-after.txt); again at 21:33 for the video: [`live-after-video-run.txt`](evidence/live-after-video-run.txt) |
+| Twelve hostile URLs, live | not run before the fix | 0 accepted: [`live-after.txt`](evidence/live-after.txt); again at 22:53 in a real terminal for the video: [`live-after-video-run.txt`](evidence/live-after-video-run.txt) |
 | Burst of 20 anonymous requests | every request reached the function | copy: 14 throttled, 6 refused; live: 16 throttled, 4 refused: [`live-after-burst.txt`](evidence/live-after-burst.txt) |
 | The site's own ingest request | SUCCEEDED (runs of 22 Oct) | SUCCEEDED, 57 rows in, 55 notices out: [`live-after-control.txt`](evidence/live-after-control.txt) |
 | Match, approve, signed evidence, claim letter, live | | passes: [`live-after-smoke.txt`](evidence/live-after-smoke.txt) |
@@ -80,6 +80,7 @@ All times UTC, 27 November 2026. The fix was written before the "before" runs we
 | 21:20 | The audit of prior use |
 | 21:27:43 to 21:28:25 | The download-route change goes onto live (change set `wa-sec11-bp02-serve-1f2e7bc`); the leftover file answers 404 |
 | 21:22 to 21:36 | The Security review runs again, on the fixed code |
+| 22:53 | The probe and the 404 check are run once more in a real terminal, for the video |
 
 ## What the second run does and does not show
 
