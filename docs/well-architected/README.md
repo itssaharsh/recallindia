@@ -16,13 +16,13 @@ The framework index read at review time (`toc-contents.json`, 34,791 characters)
 
 ## The finding that was fixed
 
-**Security F-01 (Critical; SEC11-BP02, SEC05-BP02): the unauthenticated ingest route fetched caller-chosen URLs and exposed the result.** Full text in the [Security report](security/report.md). The fix is commits `ff32682`, `e49c6ae` and `e0ade79`:
+**Security F-01 (Critical; SEC11-BP02, SEC05-BP02): the unauthenticated ingest route fetched caller-chosen URLs and exposed the result.** Full text in the [Security report](security/report.md). The fix is commits `c978bc9..1f2e7bc` (`ff32682` the rule, `1f2e7bc` the download route):
 
 - `backend/common/safe_fetch.py`: the allowlist and the one function every ingest PDF download goes through
 - `backend/common/demo_mode.py`: only http(s) is opened; redirects stay on allowlisted hosts; a body cap
-- `backend/api/ingest_api.py`: a bad `pdf_url` is an HTTP 400 before a run starts
+- `backend/api/ingest_api.py`: a bad `pdf_url` is an HTTP 400 before a run starts; `GET /ingest/pdf` hands out only objects that are PDFs
 - `template.yaml`: `POST /ingest/run` throttled in API Gateway
-- `backend/tests/test_ingest_url_allowlist.py`: 112 tests
+- `backend/tests/test_ingest_url_allowlist.py`: 115 tests
 - `scripts/ingest_url_probe.py`: twelve hostile URLs against a deployment; exit status 0 when all are refused
 
 ## Before and after
@@ -33,19 +33,21 @@ All times UTC, 27 November 2026. Each file in [`evidence/`](evidence/) is the ou
 |---|---|---|
 | Twelve hostile URLs, copy of the stack | 12 accepted, 4 left bytes in the bucket: [`copy-before.txt`](evidence/copy-before.txt) | 0 accepted: [`copy-after.txt`](evidence/copy-after.txt) |
 | `file:///etc/passwd`, live | accepted; 89 bytes downloaded through the public link, 20:54: [`live-before.txt`](evidence/live-before.txt) | HTTP 400, 20:57: [`live-after.txt`](evidence/live-after.txt) |
+| The file that request left in the live bucket | served to anyone, still at 20:57 (last line of [`live-after.txt`](evidence/live-after.txt)) | HTTP 404 from 21:28, nothing deleted: [`live-after-download-route.txt`](evidence/live-after-download-route.txt) |
 | Twelve hostile URLs, live | not run before the fix | 0 accepted: [`live-after.txt`](evidence/live-after.txt) |
 | Burst of 20 anonymous requests | every request reached the function | copy: 14 throttled, 6 refused; live: 16 throttled, 4 refused: [`live-after-burst.txt`](evidence/live-after-burst.txt) |
 | The site's own ingest request | SUCCEEDED (runs of 22 Oct) | SUCCEEDED, 57 rows in, 55 notices out: [`live-after-control.txt`](evidence/live-after-control.txt) |
 | Match, approve, signed evidence, claim letter, live | | passes: [`live-after-smoke.txt`](evidence/live-after-smoke.txt) |
 | Live state | health ok, 6,714 notices, 4 sources healthy: [`live-before-state.txt`](evidence/live-before-state.txt) | the same: [`live-after-state.txt`](evidence/live-after-state.txt) |
-| Test suite | 860 passed | 972 passed |
+| Test suite | 860 passed | 975 passed |
 
-Also measured, and not in a file here:
+Recorded from AWS API responses (each file says so on its first line):
 
-- On the copy, before the fix, one request for `file:///proc/self/environ` wrote 2,931 bytes with 47 environment variables to the bucket, among them `AWS_ACCESS_KEY_ID` (20 characters), `AWS_SECRET_ACCESS_KEY` (40) and `AWS_SESSION_TOKEN` (1,100). Names and lengths were read inside the AWS sandbox; the values were never displayed and the object was deleted at once. That request was not sent to the live system.
-- On the copy, after the fix, starting the ingest state machine directly with `file:///etc/passwd` (execution `direct-20261127204723`): the Fetch step answered `pdf_url rejected: the scheme must be https` and wrote nothing.
-- CloudWatch, live ingest state machine, the five minutes from 20:53: 2 executions started (the canary `ingest-20261127205422-8542` and the legitimate run `ingest-20261127205653-1739`). The 32 hostile requests sent after the fix started none.
-- The live change went in as CloudFormation change set `wa-sec11-bp02-e0ade79`: 31 changes, no table, bucket or key replaced, executed 20:54:57, complete 20:56:20.
+- [`copy-before-environ.txt`](evidence/copy-before-environ.txt): on the copy, before the fix, one request for `file:///proc/self/environ` wrote 2,931 bytes with 47 environment variables to the bucket, among them `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`. Names and lengths only; the values were never displayed and the object was deleted at once. That request was not sent to the live system.
+- [`copy-after-direct-start.txt`](evidence/copy-after-direct-start.txt): on the copy, after the fix, the state machine started directly with `file:///etc/passwd`. The Fetch step answered `pdf_url rejected: the scheme must be https` and wrote nothing.
+- [`live-cloudwatch-executions.txt`](evidence/live-cloudwatch-executions.txt): 2 executions started on the live ingest state machine in the five minutes from 20:53, the canary and the legitimate run. The 32 hostile requests sent after the fix started none.
+- [`live-change-set.txt`](evidence/live-change-set.txt): the two CloudFormation change sets, 31 and 30 changes, no table, bucket or key in either.
+- [`live-audit-prior-use.txt`](evidence/live-audit-prior-use.txt): had anyone used the hole before? 32 executions in the stack's life, one with a `pdf_url` (the canary); 23 CDSCO alert PDFs in the bucket plus the canary's file. No.
 
 ## Replay it
 

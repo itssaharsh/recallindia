@@ -1,0 +1,10 @@
+Recorded from AWS API responses by the build agent, 27 Nov 2026 UTC. Not a terminal capture.
+CloudWatch GetMetricStatistics, namespace AWS/States, state machine recallindia-ingest, Sum per
+300 seconds, the 40 minutes ending about 21:00 UTC. Only non-zero periods are listed.
+
+  ExecutionsStarted     20:53   2
+  ExecutionsFailed      20:53   1    ingest-20261127205422-8542  (the canary, before the fix)
+  ExecutionsSucceeded   20:53   1    ingest-20261127205653-1739  (the site's own request, after the fix)
+
+In the same period, after the fix, 12 probe requests (20:57:13 to 20:57:30) and a burst of 20
+(by 20:57:33) were sent to POST /ingest/run. None started an execution.

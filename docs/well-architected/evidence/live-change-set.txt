@@ -1,0 +1,29 @@
+Recorded from AWS API responses by the build agent, 27 Nov 2026 UTC. Not a terminal capture.
+Stack recallindia, ap-south-1.
+
+change set   wa-sec11-bp02-e0ade79   CREATE_COMPLETE   31 changes
+  Add     Lambda::LayerVersion            1   (the shared layer, new version)
+  Remove  Lambda::LayerVersion            1   (the version it replaces)
+  Modify  Lambda::Function               18   Code + Layers, no replacement
+  Modify  ApiGatewayV2::Api               1   Body, no replacement
+  Modify  ApiGatewayV2::Stage             1   RouteSettings, no replacement
+  Modify  StepFunctions::StateMachine     3   definition location and substitutions, no replacement
+  Modify  Scheduler::Schedule             4   Target, no replacement
+  Modify  IAM::Role                       2   Policies, no replacement
+  no table, bucket or key in the change set
+
+executed     2026-11-27T20:54:57Z
+complete     2026-11-27T20:56:20Z   UPDATE_COMPLETE   0 failed stack events
+
+change set   wa-sec11-bp02-serve-1f2e7bc   CREATE_COMPLETE   30 changes
+  Modify  Lambda::Function                1   Code + Layers (ApiFunction), no replacement
+  Modify  Lambda::Function               17   Layers only, no replacement
+  Add / Remove Lambda::LayerVersion       1 / 1   (the shared layer holds the storage helper)
+  Modify  ApiGatewayV2::Api               1   Body, no replacement
+  Modify  StepFunctions::StateMachine     3   role and substitutions, no replacement
+  Modify  Scheduler::Schedule             4   Target, no replacement
+  Modify  IAM::Role                       2   Policies, no replacement
+  no table, bucket or key in the change set; no object deleted
+
+executed     2026-11-27T21:27:43Z
+complete     2026-11-27T21:28:25Z   UPDATE_COMPLETE   0 failed stack events

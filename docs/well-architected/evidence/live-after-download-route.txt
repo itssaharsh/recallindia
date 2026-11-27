@@ -1,0 +1,9 @@
+Live API, after the download-route change (2026-11-27T21:28:33Z)
+GET /ingest/pdf?key=cdsco/passwd.pdf -> HTTP 404 {'error': 'no such PDF', 'key': 'cdsco/passwd.pdf'}
+GET /ingest/pdf?key=cdsco/never-stored.pdf -> HTTP 404 {'error': 'no such PDF', 'key': 'cdsco/never-stored.pdf'}
+GET /ingest/pdf?key=cdsco/CDSCO_NSQ_june25.pdf -> HTTP 200 {'key': 'cdsco/CDSCO_NSQ_june25.pdf', 'url': 'presigned link', 'expires_in': 900}
+retrieve cdsco/passwd.pdf: HTTP 404
+retrieve cdsco/CDSCO_NSQ_june25.pdf: HTTP 200; 188795 bytes; a PDF: True; sha256 e4d55f085dcfb29b…
+0 of 12 hostile URLs accepted, 12 refused
+{"ok": true, "demo": false, "search_rows": 6714}
+site 200

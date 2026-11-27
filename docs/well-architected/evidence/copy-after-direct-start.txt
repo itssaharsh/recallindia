@@ -1,0 +1,10 @@
+Recorded from AWS API responses by the build agent, 27 Nov 2026 UTC. Not a terminal capture.
+Copy stack riwacopy at commit e0ade79 (after the fix). The state machine is started directly,
+with no API in front of it.
+
+StartExecution  riwacopy-ingest   name direct-20261127204723
+input           {"adapter":"pdf","pdf_url":"file:///etc/passwd","force":true}
+execution       FAILED
+Fetch step      degraded: true   error: "pdf_url rejected: the scheme must be https"   pdf_s3_key: none
+bucket          cdsco/passwd.pdf last modified 2026-11-27T20:37:09 before and after (the object the
+                pre-fix probe wrote; unchanged); keys added by this execution: none

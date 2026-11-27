@@ -1,0 +1,22 @@
+Recorded from AWS API responses by the build agent, 27 Nov 2026, about 21:20 UTC. Not a terminal capture.
+Question: before the fix, did anyone use the hole on the live stack?
+
+1. Every execution the live ingest state machine has run (Step Functions keeps 90 days; the stack
+   was created 18 Sep 2026, the first execution is 2026-09-19T08:49:45):
+
+   executions            32      SUCCEEDED 31, FAILED 1
+   input keys            adapter,force,lab_scope,month   22
+                         adapter,force,month              8
+                         adapter,force                    1
+                         adapter,force,pdf_url            1
+   executions given a pdf_url:  1
+     ingest-20261127205422-8542   2026-11-27T20:54:22   FAILED   file:///etc/passwd   (the canary)
+
+2. Every object under cdsco/ in the live raw bucket: 55 objects.
+   24 end in .pdf: 23 CDSCO alert PDFs, 22 of them stored 2026-09-19 between 09:40 and 09:48 and
+   one (CDSCO_NSQ_june25.pdf) last written by today's legitimate run, sizes 6,425 to 710,635 bytes;
+   and cdsco/passwd.pdf, 89 bytes, 2026-11-27T20:54:26 (the canary).
+   31 others: 23 .json row files and 8 files under cdsco/runs/.
+
+Answer: no. The only execution that ever carried a pdf_url is the canary, and the only object in
+the bucket that is not a CDSCO alert or a row file is the canary's.

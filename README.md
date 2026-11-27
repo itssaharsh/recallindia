@@ -36,9 +36,11 @@ the live framework, 42 findings. One was Critical (SEC11-BP02, SEC05-BP02): `POS
 |---|---|---|
 | Hostile URLs the public API accepted, of 12 | 12 | 0 |
 | `file:///etc/passwd` asked of the **live** API | accepted; 89 bytes downloaded back | HTTP 400, nothing started |
+| That downloaded file, asked for again | served to anyone | HTTP 404 (nothing deleted) |
+| Had anyone used the hole? | | No: 32 runs in the stack's life, one with a `pdf_url`, the canary |
 | Burst of 20 anonymous requests | all reach the function | 16 stopped at API Gateway, 4 refused |
 | The site's own ingest | works | works: 57 rows in, 55 notices out |
-| Tests | 860 pass | 972 pass |
+| Tests | 860 pass | 975 pass |
 
 Replay it against the live API (Python 3.11 or later, nothing to install):
 
@@ -60,16 +62,16 @@ $ python3 scripts/ingest_url_probe.py https://ilbmeuwrt7.execute-api.ap-south-1.
 0 of 12 hostile URLs accepted, 12 refused
 ```
 
-The fix is one rule in four places: API Gateway throttles the route; the API refuses any URL that is
+The fix is one rule at every hop: API Gateway throttles the route; the API refuses any URL that is
 not https on a CDSCO host before a run starts; the Fetch step checks again
-([`backend/common/safe_fetch.py`](backend/common/safe_fetch.py)); and bytes that are not a PDF are
-never stored. The three reports, all 143 ledger rows and every before and after output are in
+([`backend/common/safe_fetch.py`](backend/common/safe_fetch.py)); bytes that are not a PDF are
+never stored; and the download route never hands out an object that is not a PDF. The three reports, all 143 ledger rows and every before and after output are in
 [`docs/well-architected/`](docs/well-architected/README.md).
 
 | Judging line | Where it is met |
 |---|---|
-| Technical innovation and originality: "how clever the fix is and how well you used the skill's review to find it" | The review found a chain across three files that no single file shows; the fix is defence in depth at the edge, the API, the Fetch step and the bucket: [the finding](docs/well-architected/security/report.md), [the rule](backend/common/safe_fetch.py) |
-| Craft and execution: "the change is correct, reliable and well implemented, and the before and after is clear" | 112 new tests; tested on a copy of the stack, then a reviewed change set on live; the same probe before and after: [evidence](docs/well-architected/README.md#before-and-after) |
+| Technical innovation and originality: "how clever the fix is and how well you used the skill's review to find it" | The review found a chain across three files that no single file shows; the fix is defence in depth at the edge, the API, the Fetch step, the bucket and the download route: [the finding](docs/well-architected/security/report.md), [the rule](backend/common/safe_fetch.py) |
+| Craft and execution: "the change is correct, reliable and well implemented, and the before and after is clear" | 115 new tests; tested on a copy of the stack, then a reviewed change set on live; the same probe before and after: [evidence](docs/well-architected/README.md#before-and-after) |
 | Usefulness and impact: "how much the fix improves the build, and who benefits" | The function behind this request can write to the recall feed that households act on; its credentials are no longer one request away |
 | Creativity and storytelling: "how clearly the write-up and video tell the before and after story" | This section, and the write-up and video linked from the Builder Center page |
 
