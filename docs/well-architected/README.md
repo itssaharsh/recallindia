@@ -63,6 +63,24 @@ Recorded from AWS API responses (each file says so on its first line):
 - [`live-change-set.txt`](evidence/live-change-set.txt): the two CloudFormation change sets, 31 and 30 changes, no table, bucket or key in either.
 - [`live-audit-prior-use.txt`](evidence/live-audit-prior-use.txt): had anyone used the hole before? 32 executions in the stack's life, one with a `pdf_url` (the canary); 23 CDSCO alert PDFs in the bucket plus the canary's file. No.
 
+## The order things happened in
+
+All times UTC, 27 November 2026. The fix was written before the "before" runs were made; they ran against code that did not have it yet.
+
+| Time | What |
+|---|---|
+| 20:04 to 20:18 | The three pillar reviews run on commit `c978bc9` |
+| 20:26 | The fix is committed (`ff32682`). Nothing is deployed |
+| 20:31 | A copy of the stack is created from the old commit `c978bc9` |
+| 20:37 to 20:42 | On the copy, old code: twelve hostile URLs accepted; the environment file written to the bucket |
+| 20:45 to 20:47 | The fix goes onto the copy: none accepted; the site's own ingest succeeds; a direct start is refused |
+| 20:54:22 | On live, old code: the one `/etc/passwd` request is accepted and the file comes back |
+| 20:54:57 to 20:56:20 | The fix goes onto live (change set `wa-sec11-bp02-e0ade79`) |
+| 20:56 to 20:58 | On live: the site's own ingest succeeds; twelve hostile URLs and a burst of 20, none accepted; the product smoke test passes |
+| 21:20 | The audit of prior use |
+| 21:27:43 to 21:28:25 | The download-route change goes onto live (change set `wa-sec11-bp02-serve-1f2e7bc`); the leftover file answers 404 |
+| 21:22 to 21:36 | The Security review runs again, on the fixed code |
+
 ## What the second run does and does not show
 
 | Row | First run (`c978bc9`) | Second run (`1f2e7bc`) |
