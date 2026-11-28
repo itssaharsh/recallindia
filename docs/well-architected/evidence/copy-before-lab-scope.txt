@@ -1,0 +1,21 @@
+Recorded from AWS API responses by the build agent, 28 Nov 2026. Not a terminal capture.
+Copy riwacopy only, code before commit "one CDSCO list never overwrites another". Found by an
+outside reader of the code (round 7 of the judge panel), checked here. Never done on live: all 35
+live ingest runs since 18 Sep 2026 used the central list (Step Functions execution inputs, 12:40 UTC).
+
+CDSCO publishes two lists a month, central labs and state labs, each numbered from row 1. Notice
+ids were <MONTH>-cdsco_pdf-<row>, without the list, and POST /ingest/run passes lab_scope through.
+
+12:33:04 UTC  anonymous POST /ingest/run {"lab_scope": "state", "month": "JUN-2025"} -> 202,
+              ingest-20261128123305-2852
+result: SUCCEEDED
+  fetch      CDSCO's own listing: "STATE NSQ ALERT FOR THE MONTH OF June 2025",
+             cdsco/STATE_NSQ_June_-2025.pdf, 424,014 bytes (a genuine CDSCO PDF, from cdsco.gov.in)
+  extract    137 rows
+  normalise  130 notices, 130 updated, under the central list's ids
+notice cdsco_nsq#JUN-2025-cdsco_pdf-1 afterwards: Lorazepam Tablets I.P (1 mg), batch 3305,
+  lab Karnataka, title "failed CDSCO quality test, JUN-2025 alert, row 1"
+  (the central list's row 1 is Dextrose Injection I.P. 5%w/v (D5), batch 1-3098, CDL Kolkata)
+
+The same overwrite the planted-file test produced (copy-before-planted-file.txt), reached through
+a public parameter and a real CDSCO document instead of a planted file.

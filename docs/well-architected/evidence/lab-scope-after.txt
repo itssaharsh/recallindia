@@ -1,0 +1,23 @@
+Recorded from AWS API responses by the build agent, 28 Nov 2026. Not a terminal capture.
+After commit 62f237b ("one CDSCO list never overwrites another"): a PDF notice's id names its list
+(<MONTH>-cdsco_pdf-state-<row>) unless it is CDSCO's central list, whose ids do not move. The
+scope comes from Fetch's result, which reflects CDSCO's listing. Before: copy-before-lab-scope.txt.
+
+Copy riwacopy, change set lab-scope-ids (30 changes, no stateful resource), UPDATE_COMPLETE 12:46 UTC
+12:47:08 UTC  forced central ingest (puts the copy's central list back): SUCCEEDED, 55 notices,
+              54 updated, 1 unchanged; row 1 Dextrose Injection I.P. 5%w/v (D5), batch 1-3098
+12:47:42 UTC  the same anonymous POST /ingest/run {"lab_scope": "state", "month": "JUN-2025"}
+              -> ingest-20261128124742-b4dd: SUCCEEDED, 137 rows, 130 notices: 130 created,
+                 0 updated
+  cdsco_nsq#JUN-2025-cdsco_pdf-1        Dextrose Injection I.P. 5%w/v (D5), batch 1-3098 (untouched)
+  cdsco_nsq#JUN-2025-cdsco_pdf-state-1  Lorazepam Tablets I.P (1 mg), batch 3305, lab Karnataka,
+                                        "failed CDSCO quality test, JUN-2025 state labs alert, row 1"
+
+Live recallindia, change set lab-scope-ids-62f237b executed 12:48:56 UTC (30 changes, no
+replacement, parameters unchanged), UPDATE_COMPLETE:
+12:50 UTC     site 200; /health {"ok": true, "demo": false, "search_rows": 6714}
+12:50:39 UTC  the site's own request {"force": true} -> ingest-20261128125039-917a: SUCCEEDED,
+              57 rows, 55 notices unchanged (no central id moved); row 1 Dextrose Injection
+12:52 UTC     ingest URL probe 0 of 12 accepted, exit 0; takeover probe 409 (probe-125212), exit 0
+The state-labs request was not sent to live: it would add 130 real but new notices to the live feed.
+All 35 live runs before the fix used the central list, so no live notice was ever overwritten this way.
