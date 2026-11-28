@@ -93,7 +93,7 @@ Recorded from AWS API responses (each file says so on its first line):
 
 ## The order things happened in
 
-All times UTC, 27 November 2026. The fix was written before the "before" runs were made; they ran against code that did not have it yet.
+All times UTC, 27 and 28 November 2026. The first fix was written before the "before" runs were made; they ran against code that did not have it yet.
 
 | Time | What |
 |---|---|
@@ -109,6 +109,12 @@ All times UTC, 27 November 2026. The fix was written before the "before" runs we
 | 21:27:43 to 21:28:25 | The download-route change goes onto live (change set `wa-sec11-bp02-serve-1f2e7bc`); the leftover file answers 404 |
 | 21:22 to 21:36 | The Security review runs again, on the fixed code |
 | 22:53 | The probe and the 404 check are run once more in a real terminal, for the video |
+| 28 Nov 08:35 | The canary file is deleted from the live bucket |
+| 08:45 | AWS's policy simulator on the live fetch and extract roles: notice writes and deletes, photo reads, PDF deletes all allowed |
+| 08:50 to 09:01 | The item takeover works on the copy and on live (two test households) |
+| 08:58 | Least-privilege roles and the item ownership check go onto the copy; both ingests, the takeover probe and the product checks pass |
+| 09:02:23 to 09:03:20 | The same change set goes onto live; the simulator now denies, the takeover gets 409, the ingest and the claim flow pass |
+| 09:07 to 09:22 | The Security review runs on the final code |
 
 ## What the second run does and does not show
 
