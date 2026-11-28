@@ -1,0 +1,5 @@
+item takeover probe  https://atywjihi1h.execute-api.ap-south-1.amazonaws.com 2026-11-28T08:50:21Z
+household A creates probe-085021:          HTTP 201
+household B sends the same item_id:  HTTP 201  
+household A reads its item:          HTTP 404  name=None household=None
+household B reads it:                HTTP 200  name='renamed by B' household=hh_takeb234

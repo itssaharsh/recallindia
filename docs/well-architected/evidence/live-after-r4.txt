@@ -1,0 +1,13 @@
+item takeover probe  https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com 2026-11-28T09:03:35Z
+household A creates probe-090335:          HTTP 201
+household B sends the same item_id:  HTTP 409  item_id belongs to another household
+household A reads its item:          HTTP 200  name='Paracetamol Tablets IP 650mg' household=hh_ownra234
+household B reads it:                HTTP 404  name=None household=None
+0 of 12 hostile URLs accepted, 12 refused
+control (the site's own request): ACCEPTED 202; run ingest-20261128090352-41cf: SUCCEEDED; rows in 57, notices out 55; bucket: cdsco/CDSCO_NSQ_june25.pdf
+{"ok": true, "demo": false, "search_rows": 6714}
+site 200
+case after approval | status: verified | evidence key: True | claim key: True
+GET verify-evidence 200 {'valid': True, 'algorithm': 'RSASSA_PKCS1_V1_5_SHA_256'}
+GET claim 200 url: True {'expires_in': 300}
+claim download 200 2894 bytes; a PDF: True

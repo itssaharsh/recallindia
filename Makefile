@@ -99,8 +99,9 @@ api-url: ## Print the deployed HTTP API base URL (ApiUrl stack output)
 	@aws cloudformation describe-stacks --stack-name $(STACK_NAME) --profile $(AWS_PROFILE) \
 		--region $(AWS_REGION) --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text
 
-probe-live: ## Twelve hostile pdf_url values against the deployed API; exits 0 when every one is refused
+probe-live: ## Twelve hostile pdf_url values and one cross-household item write against the deployed API; exits 0 when all are refused
 	$(PY) scripts/ingest_url_probe.py "$$(make -s api-url)"
+	$(PY) scripts/item_takeover_probe.py "$$(make -s api-url)"
 
 ingest-run: ## POST /ingest/run on the deployed API (starts the IngestStateMachine, prints the arn)
 	curl -sS -X POST "$$(make -s api-url)/ingest/run" -H 'content-type: application/json' \

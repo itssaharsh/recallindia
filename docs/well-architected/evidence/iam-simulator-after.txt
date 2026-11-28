@@ -1,0 +1,20 @@
+Recorded from AWS API responses by the build agent, 28 Nov 2026. Not a terminal capture.
+IAM SimulatePrincipalPolicy against the deployed roles after the least-privilege change (commit 962e306),
+same seven questions as iam-simulator-before.txt. Copy riwacopy at 09:00:07 UTC, live recallindia at 09:03:27 UTC;
+both answered identically.
+
+role: recallindia CdscoFetchFunctionRole            before     after
+  write a recall notice      dynamodb:PutItem        allowed    implicitDeny
+  delete a recall notice     dynamodb:DeleteItem     allowed    implicitDeny
+  read every row (Scan)      dynamodb:Scan           allowed    implicitDeny
+  write its own run record   dynamodb:PutItem        allowed    allowed
+  read a household's photo   s3:GetObject            allowed    implicitDeny
+  delete a stored alert PDF  s3:DeleteObject         allowed    implicitDeny
+  store an alert PDF         s3:PutObject            allowed    allowed
+
+role: recallindia CdscoExtractFunctionRole          the same seven answers, before and after
+
+Proof that nothing the functions need was cut, with the narrowed roles in place:
+  copy 09:00  the site's own PDF ingest (fetch, Textract extract, normalise): SUCCEEDED, 57 rows in, 55 notices out
+  copy 09:01  portal ingest AUG-2026 (fetch, normalise): SUCCEEDED, 220 rows in, 220 notices out
+  live 09:04  the site's own PDF ingest: SUCCEEDED, 57 rows in, 55 notices out (run ingest-20261128090352-41cf)

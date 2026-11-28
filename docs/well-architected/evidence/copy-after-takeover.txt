@@ -1,0 +1,5 @@
+item takeover probe  https://atywjihi1h.execute-api.ap-south-1.amazonaws.com 2026-11-28T09:00:14Z
+household A creates probe-090014:          HTTP 201
+household B sends the same item_id:  HTTP 409  item_id belongs to another household
+household A reads its item:          HTTP 200  name='Paracetamol Tablets IP 650mg' household=hh_ownra234
+household B reads it:                HTTP 404  name=None household=None
