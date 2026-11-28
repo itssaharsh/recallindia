@@ -116,6 +116,37 @@ def put(kind: TableKind, item: dict) -> None:
     _table(kind).put_item(Item=_to_dynamo(item))
 
 
+class NotOwner(Exception):
+    """``put_owned`` refused: the row exists and belongs to another household."""
+
+
+def put_owned(kind: TableKind, item: dict, owner: str, *, unowned_as: str) -> None:
+    """Write ``item`` only if its pk is new or the stored row already belongs to ``owner``.
+
+    One conditional write, so two households cannot race each other onto one pk. A stored row
+    with no ``household_id`` counts as ``unowned_as`` (the demo household's rows predate
+    households). Raises ``NotOwner`` instead of overwriting another household's row.
+    """
+    pk = item["pk"]
+    if is_demo():
+        data = _load(kind)
+        existing = data.get(pk)
+        if existing is not None and str(existing.get("household_id") or unowned_as) != owner:
+            raise NotOwner(pk)
+        data[pk] = json.loads(json.dumps(item, default=_json_default))
+        _save(kind, data)
+        return
+    table = _table(kind)
+    try:
+        table.put_item(
+            Item=_to_dynamo(item),
+            ConditionExpression="attribute_not_exists(pk) OR household_id = :owner",
+            ExpressionAttributeValues={":owner": owner},
+        )
+    except table.meta.client.exceptions.ConditionalCheckFailedException as exc:
+        raise NotOwner(pk) from exc
+
+
 def get(kind: TableKind, pk: str) -> dict | None:
     """Fetch one item by pk, or None.
 

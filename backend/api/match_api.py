@@ -34,7 +34,7 @@ from pydantic import ValidationError
 from common import approval as approval_gate
 from common import dynamo, households
 from common.demo_mode import is_demo
-from common.schemas import Case, Item, ItemKind
+from common.schemas import DEMO_HOUSEHOLD, Case, Item, ItemKind
 
 Result = tuple[int, dict]
 
@@ -226,7 +226,8 @@ def create_items(_params: dict, event: dict) -> Result:
     """``POST /items``: ``{"items": [...]}``, a bare list, or one item object -> 201.
 
     Every item is validated before anything is written, so a bad one (400 naming the field
-    and its index) writes nothing. An existing ``item_id`` is overwritten (put).
+    and its index) writes nothing. A caller may resend one of its own ``item_id`` values (the
+    row is replaced) but an ``item_id`` held by another household is a 409 and nothing is written.
     """
     body = parse_json_body(event)
     if body is None:
@@ -265,8 +266,25 @@ def create_items(_params: dict, event: dict) -> Result:
             "detail": f"a household holds at most {households.MAX_ITEMS} things",
         }
     for item in items:
+        held = dynamo.get("items", item["pk"])
+        if held is not None and not households.owns(held, household):
+            return 409, {
+                "error": "item_id belongs to another household",
+                "field": "item_id",
+                "item_id": item["item_id"],
+            }
+    for item in items:
         item["household_id"] = household
-        dynamo.put("items", item)
+        # An item_id is global; a caller may reuse their own but never take another household's
+        # (Well-Architected review, SEC08-BP04). Conditional write, so there is no race.
+        try:
+            dynamo.put_owned("items", item, household, unowned_as=DEMO_HOUSEHOLD)
+        except dynamo.NotOwner:
+            return 409, {
+                "error": "item_id belongs to another household",
+                "field": "item_id",
+                "item_id": item["item_id"],
+            }
     return 201, {"items": items, "count": len(items), "household_id": household}
 
 
