@@ -1,0 +1,26 @@
+Recorded from AWS API responses and HTTP responses by the build agent, 28 Nov 2026. Not a terminal capture.
+POST /ingest/run, a daily cap (commit ca38e3c): at most 50 runs per UTC day, all callers together,
+counted with one conditional DynamoDB update on meta#ingest_quota#<day>. Requests the URL rule
+refuses never count. Before: API Gateway limited the rate (burst 2, 1 a second), not the total.
+
+Copy riwacopy, change set ingest-daily-cap (30 changes, no stateful resource), then the copy's API
+function given INGEST_RUNS_PER_DAY=2 for the test only (removed afterwards):
+12:20:05 UTC  {"pdf_url": "file:///etc/passwd"}         -> 400 (not counted)
+              {"pdf_url": "file:///etc/passwd"}         -> 400 (not counted)
+              {"adapter": "portal", "month": "AUG-2026"} -> 202 ingest-20261128122009-ab65
+              {"adapter": "portal", "month": "AUG-2026"} -> 202 ingest-20261128122011-bf49
+              {"adapter": "portal", "month": "AUG-2026"} -> 429 {"error": "today's ingest limit is
+                 reached (2 runs per UTC day); the scheduled pollers keep the feed current",
+                 "limit_per_day": 2}
+
+Live recallindia, change set ingest-daily-cap-ca38e3c executed 12:21:14 UTC (30 changes, no
+replacement, parameters unchanged; the cap at its default of 50), UPDATE_COMPLETE:
+12:23 UTC     site 200; /health {"ok": true, "demo": false, "search_rows": 6714}
+12:23:09 UTC  {"pdf_url": "file:///etc/passwd"} -> 400 (not counted)
+12:23:10 UTC  the site's own request {"force": true} -> 202 ingest-20261128122310-73f9: SUCCEEDED,
+              57 rows, 55 notices unchanged
+              meta#ingest_quota#2026-11-28 = {"count": 1}
+12:24 UTC     scripts/ingest_url_probe.py: 0 of 12 hostile URLs accepted, 12 refused, exit 0;
+              scripts/item_takeover_probe.py: B gets HTTP 409 (probe-122407), exit 0
+The cap was not driven to 50 on live: that would mean 49 Textract jobs to prove a refusal the copy
+already shows.
