@@ -316,6 +316,7 @@ def rows_to_notices(
     month: str,
     pdf_s3_key: str | None = None,
     pdf_sha256: str | None = None,
+    lab_scope: str | None = None,
     url: str = "",
     row_pages: list[int | None] | None = None,
     source_confidence: str | None = "primary-official",
@@ -329,7 +330,8 @@ def rows_to_notices(
     ``GET /ingest/rows`` reports, so a wrapped continuation row merged into its predecessor
     leaves a gap instead of shifting every later notice off its bbox -- else the record
     counter; the portal counts records per month. ``notice_id`` is
-    ``<MONTH>-cdsco_pdf-<row>`` for a PDF (a published file never changes) and
+    ``<MONTH>-cdsco_pdf-<row>`` for a PDF of CDSCO's central list (a published file never changes),
+    ``<MONTH>-cdsco_pdf-<scope>-<row>`` for another list of the same month (``lab_scope``), and
     ``<MONTH>-cdsco_portal-<portal_row_key>`` for the portal, so the daily re-pull of the
     current month keeps ``pk`` stable per drug row whatever the row order; an exact duplicate
     row within one month gets a ``-2``, ``-3`` ... suffix in row order. Every notice carries
@@ -338,6 +340,12 @@ def rows_to_notices(
     """
     adapter = adapter if adapter.startswith("cdsco_") else f"cdsco_{adapter}"
     month = str(month).strip().upper()
+    # CDSCO publishes a central-labs list and a state-labs list for the same month. Their rows
+    # are numbered from 1 each, so a PDF notice's id names the list unless it is the central
+    # one (whose ids predate this and must not move): one list never overwrites the other.
+    scope = re.sub(r"[^a-z0-9]+", "", str(lab_scope or "cdsco").lower()) or "cdsco"
+    list_tag = "" if scope == "cdsco" else f"{scope}-"
+    list_name = "" if scope == "cdsco" else f" {scope} labs"
     published_at = month_to_iso(month)
     if not url:
         url = PORTAL_URL if adapter == "cdsco_portal" else JUNE_2025_PDF_URL
@@ -351,7 +359,7 @@ def rows_to_notices(
         if adapter == "cdsco_pdf":
             n = row_id if row_id is not None else n
             row_ref = RowRef(page=page, row=n)
-            notice_id = f"{month}-{adapter}-{n}"
+            notice_id = f"{month}-{adapter}-{list_tag}{n}"
         else:
             row_ref = RowRef(month=month, row=n)
             key = portal_row_key(fields["product"], batch, fields.get("brand", ""))
@@ -362,7 +370,10 @@ def rows_to_notices(
             source=SOURCE,
             notice_id=notice_id,
             adapter=adapter,
-            title=f"{fields['product']} — failed CDSCO quality test, {row_month} alert, row {n}",
+            title=(
+                f"{fields['product']} — failed CDSCO quality test, "
+                f"{row_month}{list_name if adapter == 'cdsco_pdf' else ''} alert, row {n}"
+            ),
             product=fields["product"],
             brand=brand_from_manufacturer(fields.get("brand", "")),
             batches=[batch] if batch else [],

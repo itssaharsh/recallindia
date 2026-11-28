@@ -347,6 +347,7 @@ def normalise_pdf(
     pdf_s3_key: str | None,
     pdf_url: str,
     pdf_sha256: str | None = None,
+    lab_scope: str | None = None,
 ) -> dict:
     """Map an extract (``$.extract`` shape) to notices and upsert them.
 
@@ -367,6 +368,7 @@ def normalise_pdf(
         month=month,
         pdf_s3_key=pdf_s3_key,
         pdf_sha256=pdf_sha256,
+        lab_scope=lab_scope,
         url=pdf_url,
         row_pages=row_pages,
         source_confidence=SOURCE_CONFIDENCE,
@@ -515,6 +517,8 @@ def handler(event: dict | None, context: object) -> dict:
                 pdf_s3_key=pdf_s3_key,
                 pdf_url=pdf_url,
                 pdf_sha256=pdf_sha256,
+                # which CDSCO list this is: Fetch's own result (from CDSCO's listing) first
+                lab_scope=(fetch or {}).get("lab_scope") or ev.get("lab_scope"),
             )
             rows_in = len(extract_like.get("rows") or [])
         else:
