@@ -38,10 +38,11 @@ the live framework, 42 findings ([what each run called](docs/well-architected/se
 | Hostile URLs accepted, of 12 | copy of the stack, same code; after on live too | 12 | 0 |
 | `file:///etc/passwd` asked of the API | live | accepted; 89 bytes came back | HTTP 400, nothing started |
 | What the function's keys could do, if leaked (write or delete a notice, read a household's photo, delete a PDF) | live, AWS IAM policy simulator | allowed | denied |
+| A file planted where the next ingest step reads it | copy, same code; the check on live too | read: 130 notices published from it | refused |
 | One household taking over another's item | live | HTTP 201; the owner lost it | HTTP 409 |
 | The skill's own Security review, run again | repository, 52 of 52 pages each run | 1 Critical; the takeover High | 0 Critical; the takeover Implemented |
 | The site's own ingest; alert, approval, claim letter | live | works | works |
-| Tests | build box, and CI on every push | 860 pass | 983 pass |
+| Tests | build box, and CI on every push | 860 pass | 1,000 pass |
 
 | Before, on the live API | After, on the live API |
 |---|---|
@@ -76,7 +77,7 @@ never stored; and the download route never hands out an object that is not a PDF
 | Judging line | Where it is met |
 |---|---|
 | Technical Innovation & Originality: "how clever the fix is and how well the participant used the skill's review to find it" | The review found a chain across three files that no single file shows, and a second run of the skill on the fixed code measures the result; the fix is defence in depth at the edge, the API, the Fetch step, the bucket and the download route: [the finding](docs/well-architected/security/report.md), [the rule](backend/common/safe_fetch.py) |
-| Craft & Execution: "the change is correct, reliable, and well implemented, and the before and after is clear" | 860 → 983 tests; tested on a copy of the stack, then a reviewed change set on live; the same probe before and after: [evidence](docs/well-architected/README.md#before-and-after) |
+| Craft & Execution: "the change is correct, reliable, and well implemented, and the before and after is clear" | 860 → 1,000 tests; tested on a copy of the stack, then a reviewed change set on live; the same probe before and after: [evidence](docs/well-architected/README.md#before-and-after) |
 | Usefulness & Impact: "how much the fix improves the build, and who benefits" | The function behind this request could write to the recall feed that households act on; its credentials are no longer one request away, and its role can no longer write or delete a notice |
 | Creativity & Storytelling: "how clearly the write-up and video tell the before and after story" | This section, and the write-up and video linked from the Builder Center page |
 
@@ -187,7 +188,7 @@ counts: {'alert': 2, 'hold': 0, 'dismiss': 1, 'clear': 12}  took=12.1s
 PASS
 
 $ .venv/bin/python -m pytest -q
-857 passed        # September 2026; 975 on 27 November 2026, after the review's fix; 983 on 28 November, after the two more fixes
+857 passed        # September 2026; 975 on 27 November 2026, after the review's fix; 1,000 on 28 November, after the later fixes
 ```
 
 **The human gate is real.** While a case waits, the execution is parked:
@@ -243,7 +244,7 @@ unverified in `ap-south-1`, so it is logged as `email.skipped` and never fails a
 
 ```bash
 make install                 # venv, dev deps, npm ci, pre-commit
-DEMO_MODE=1 make test        # 983 tests against fixtures; no AWS credentials needed
+DEMO_MODE=1 make test        # 1,000 tests against fixtures; no AWS credentials needed
 make app-dev                 # the app against the deployed API
 ```
 

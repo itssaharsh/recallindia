@@ -25,5 +25,6 @@ This project was built with AI coding assistants (Claude Code / Claude). Listed 
 - A new source host is added to `ALLOWED_PDF_HOSTS` with a test in `backend/tests/test_ingest_url_allowlist.py`, never by loosening `check_pdf_url`.
 - After a deploy, `make probe-live` (or `python3 scripts/ingest_url_probe.py <ApiUrl>`) must exit 0 (twelve hostile URLs, all refused).
 - `GET /ingest/pdf` reads an object's first bytes and serves it only if it is a PDF (`common.s3.head_bytes`); a key's name is never proof of its contents.
-- On a machine without the `firstcommit` profile (a build box with an instance role), build from a scratch copy with the `profile` line removed from `samconfig.toml`; do not commit that edit.
+- On a machine without the `firstcommit` profile (a build box with an instance role), build from a scratch copy with the `profile` line removed from `samconfig.toml` and a Python 3.12 venv first on `PATH` (the layer's Makefile runs `python3 -m pip`); do not commit that edit.
+- A stored ingest file is never trusted: every reader of an object under `cdsco/` checks it against the SHA-256 its writer recorded in the Step Functions state (`common.stored_files`). Fetch downloads on every run; Textract only ever reads a private copy (`cdsco/textract/<random>.pdf`). A new step that reads a stored file passes its fingerprint on and checks it, with a test in `backend/tests/test_stored_file_checks.py`.
 - `PROJECT_MEMORY.md` and `TASKS.md` hold the working state for the Builder Center event and stay untracked.

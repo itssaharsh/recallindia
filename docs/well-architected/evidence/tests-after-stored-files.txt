@@ -1,0 +1,9 @@
+GitHub Actions, workflow ci, branch main, commit b37aaf8 (the stored-file checks, 1ec2b6c and f3644d7),
+run 46140835944, 28 Nov 2026 11:42:51 UTC, job "backend", step "Test (DEMO_MODE=1, fixtures only)":
+
+1000 passed in 170.37s (0:02:50)
+
+The same suite and ruff ran first on the build instance in ap-south-1 (all passed, ruff clean). New
+tests: backend/tests/test_stored_file_checks.py (a file planted between every pair of steps, and the
+claim evidence), one in test_notices.py (a field that is None counts as absent), and the template
+test now allows exactly one delete: the extract role's own cdsco/textract/* copies.
