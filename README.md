@@ -33,16 +33,15 @@ the live framework, 42 findings ([what each run called](docs/well-architected/se
 `pdf_url` from anyone, a Lambda fetched it unchecked and stored the bytes in S3, and
 `GET /ingest/pdf` handed out a download link.
 
-| | Before the fix | After the fix |
-|---|---|---|
-| Hostile URLs accepted, of 12 | 12 (on a copy of the stack at the same commit) | 0 (on the copy and on the live API) |
-| `file:///etc/passwd` asked of the **live** API | accepted; 89 bytes downloaded back | HTTP 400, nothing started |
-| That downloaded file, asked for again | served to anyone | HTTP 404 (nothing deleted) |
-| Had anyone used the hole? | | No: 32 runs in the stack's life, one with a `pdf_url`, the canary |
-| Burst of 20 anonymous requests | all reach the function | 16 stopped at API Gateway, 4 refused |
-| The site's own ingest | works | works: 57 rows in, 55 notices out |
-| The skill's own Security review, run again | 1 Critical | 0 Critical ([what that does and does not show](docs/well-architected/README.md#what-the-second-run-does-and-does-not-show)) |
-| Tests | 860 pass | 975 pass |
+| What I measured | Where | Before | After |
+|---|---|---|---|
+| Hostile URLs accepted, of 12 | copy of the stack, same code; after on live too | 12 | 0 |
+| `file:///etc/passwd` asked of the API | live | accepted; 89 bytes came back | HTTP 400, nothing started |
+| What the leaked function's keys could do (write or delete a notice, read a household's photo, delete a PDF) | live, AWS IAM policy simulator | allowed | denied |
+| One household taking over another's item | live | HTTP 201; the owner lost it | HTTP 409 |
+| The skill's own Security review, run again | repository, 52 of 52 pages each run | 1 Critical, 2 High | 0 Critical, 1 High |
+| The site's own ingest; alert, approval, claim letter | live | works | works |
+| Tests | build box | 860 pass | 983 pass |
 
 | Before, on the live API | After, on the live API |
 |---|---|

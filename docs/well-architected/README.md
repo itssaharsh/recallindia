@@ -20,7 +20,13 @@ After the fix, the Security review was run a second time on the fixed code (comm
 
 ![The first calls of the Security run: retrieve_skill for aws-well-architected-review, then the live framework index](../media/wa-tool-calls.png)
 
-What each run actually called on the AWS MCP server, extracted by script from the agent session's transcript: [Security](security/tool-calls.md), [Reliability](reliability/tool-calls.md), [Operational Excellence](operational-excellence/tool-calls.md), [Security after the fix](security-after-fix/tool-calls.md). Each starts with `search_documentation` for the skill, `retrieve_skill` for `SKILL.md` and its references, then the framework index and the best-practice pages; the distinct pages requested are 52, 63, 28 and 52.
+On 28 November, after two more fixes (below), the Security review ran a third time on the final code (commit `51ad28f`):
+
+| Pillar | Run id | Best-practice pages read | Findings | Report | Evidence ledger | The skill's working files |
+|---|---|---|---|---|---|---|
+| Security, final | `20261128T090755Z-q7m2` | 52 of 52 | 0 Critical, 1 High, 11 Medium, 4 Low | [report](security-final/report.md) | [15 files](security-final/ledger/) | [manifest, shard plan, progress log](security-final/run-files/) |
+
+What each run actually called on the AWS MCP server, extracted by script from the agent session's transcript: [Security](security/tool-calls.md), [Reliability](reliability/tool-calls.md), [Operational Excellence](operational-excellence/tool-calls.md), [Security after the fix](security-after-fix/tool-calls.md), [Security final](security-final/tool-calls.md). Each starts with `search_documentation` for the skill, `retrieve_skill` for `SKILL.md` and its references, then the framework index and the best-practice pages; the distinct pages requested are 52, 63, 28, 52 and 52.
 
 The framework index read at review time (`toc-contents.json`, 34,791 characters) lists 261 best practices in 7 units; these runs cover 143 of them. A ledger row holds, for one best practice: the page URL, how it was retrieved, its length, a quote from its opening and one from its end, the status, and the file and line the status rests on. The skill states that these rows are checked by the reviewing agent, not machine-verified.
 
@@ -38,6 +44,28 @@ The framework index read at review time (`toc-contents.json`, 34,791 characters)
 - `template.yaml`: `POST /ingest/run` throttled in API Gateway
 - `backend/tests/test_ingest_url_allowlist.py`: 115 tests
 - `scripts/ingest_url_probe.py`: twelve hostile URLs against a deployment; exit status 0 when all are refused
+
+## Two more fixes, 28 November
+
+**Least privilege for the two functions in the hole's path** (SEC03-BP01; commit `962e306`). The fetch and extract roles may now `GetItem`/`PutItem` only their own bookkeeping rows (`dynamodb:LeadingKeys` `meta#cdsco_pdf`, `ingest#*`) and touch objects only under `cdsco/`. AWS IAM policy simulator against the deployed roles, before ([`iam-simulator-before.txt`](evidence/iam-simulator-before.txt)) and after ([`iam-simulator-after.txt`](evidence/iam-simulator-after.txt)): writing or deleting a notice, scanning the table, reading `uploads/`, deleting a PDF: allowed, then denied; its own run record and `cdsco/` writes: allowed both times. With the new roles the site's own PDF ingest and the portal ingest succeed.
+
+**Security F-03, one household taking over another's item** (SEC08-BP04; commit `06f14c6`). `POST /items` now checks ownership before writing and writes with a DynamoDB condition. Before, on copy and live: B gets 201 and A's item is gone ([`copy-before-takeover.txt`](evidence/copy-before-takeover.txt), [`live-before-takeover.txt`](evidence/live-before-takeover.txt)); after: 409 and A keeps it ([`copy-after-takeover.txt`](evidence/copy-after-takeover.txt), [`live-after-r4.txt`](evidence/live-after-r4.txt)). Replay: `python3 scripts/item_takeover_probe.py <ApiUrl>`.
+
+Both went onto the copy, then live, as change set `wa-sec03-sec08-06f14c6` (32 changes, no table, bucket or key). 983 tests pass.
+
+## The first run against the final run
+
+| | First run (`c978bc9`) | Final run (`51ad28f`) |
+|---|---|---|
+| Critical / High / Medium / Low | 1 / 2 / 9 / 8 | 0 / 1 / 11 / 4 |
+| Implemented best practices | 5 | 8 |
+| SEC11-BP02 | Critical | Medium |
+| SEC05-BP02 | High | Medium |
+| SEC08-BP04 | High | Implemented |
+| SEC03-BP01 | Medium (broad roles) | Medium (the API role); the scoped ingest roles named as a strength |
+| Maturity | 2 of 5 | 3 of 5 |
+
+Not blind (the README and comments describe the fixes) and not a controlled measurement: the missing authentication is High in the first run and Medium in the final one, untouched. The final run's one High (logging and alarms) was Medium in the first.
 
 ## Before and after
 
