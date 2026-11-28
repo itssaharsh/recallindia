@@ -381,7 +381,10 @@ def test_a_pdf_notice_is_sealed_as_the_pdf_itself(world):
     notice = dynamo.get("notices", dynamo.get("cases", world["alert"])["notice_id"])
     pdf = b"%PDF-1.4 the June alert"
     s3.put_bytes("raw", "cdsco/june.pdf", pdf, "application/pdf")
-    notice.update(adapter="cdsco_pdf", pdf_s3_key="cdsco/june.pdf")
+    # the fingerprint Normalise records: only a stored PDF that matches it is sealed
+    notice.update(
+        adapter="cdsco_pdf", pdf_s3_key="cdsco/june.pdf", pdf_sha256=signing.sha256_hex(pdf)
+    )
     dynamo.put("notices", notice)
     out = evidence.handler({"case_id": world["alert"]}, None)
     assert not out["degraded"] and out["kind"] == "pdf"

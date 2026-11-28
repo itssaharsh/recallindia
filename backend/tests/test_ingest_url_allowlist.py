@@ -183,21 +183,21 @@ def test_download_pdf_refuses_before_the_network_or_the_bucket(monkeypatch, url)
     monkeypatch.setattr(safe_fetch, "fetch_bytes", lambda *a, **k: pytest.fail("fetched"))
     monkeypatch.setattr(cdsco_fetch.s3, "put_bytes", lambda *a, **k: pytest.fail("stored"))
     with pytest.raises(UnsafeUrl):
-        cdsco_fetch.download_pdf(url, force=True)
+        cdsco_fetch.download_pdf(url)
 
 
 def test_download_pdf_never_stores_bytes_that_are_not_a_pdf(monkeypatch):
     monkeypatch.setattr(safe_fetch, "fetch_bytes", lambda *a, **k: b"<html>not a pdf</html>")
     monkeypatch.setattr(cdsco_fetch.s3, "put_bytes", lambda *a, **k: pytest.fail("stored"))
     with pytest.raises(ValueError, match="did not return a PDF"):
-        cdsco_fetch.download_pdf(JUNE_PDF, force=True)
+        cdsco_fetch.download_pdf(JUNE_PDF)
 
 
 def test_download_pdf_stores_a_real_cdsco_pdf(monkeypatch):
     stored: list[tuple] = []
     monkeypatch.setattr(safe_fetch, "fetch_bytes", lambda *a, **k: b"%PDF-1.7\n...")
     monkeypatch.setattr(cdsco_fetch.s3, "put_bytes", lambda *a, **k: stored.append(a))
-    key, data = cdsco_fetch.download_pdf(JUNE_PDF, force=True)
+    key, data = cdsco_fetch.download_pdf(JUNE_PDF)
     assert key == "cdsco/CDSCO_NSQ_june25.pdf" and data.startswith(b"%PDF-")
     assert stored == [("raw", key, data, "application/pdf")]
 
@@ -219,7 +219,7 @@ def test_the_pdf_download_asks_for_the_redirect_guard_and_the_size_cap(monkeypat
 def test_extract_and_normalise_fallback_downloads_use_the_same_door(monkeypatch):
     monkeypatch.setattr(safe_fetch, "fetch_bytes", lambda *a, **k: pytest.fail("fetched"))
     with pytest.raises(UnsafeUrl):
-        cdsco_extract._load_pdf(None, "file:///etc/passwd")
+        cdsco_extract._load_pdf(None, "file:///etc/passwd", None)
     with pytest.raises(UnsafeUrl):
         cdsco_normalise._pdf_extract_like({}, None, "http://169.254.169.254/latest/meta-data/")
 

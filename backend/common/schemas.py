@@ -85,6 +85,8 @@ class Notice(_Strict):
     url: str
     raw_excerpt: str = ""
     pdf_s3_key: str | None = None
+    # SHA-256 of the PDF at pdf_s3_key as Fetch downloaded it (common.stored_files)
+    pdf_sha256: str | None = None
     row_ref: RowRef | None = None
     mfg_date: str | None = None
     exp_date: str | None = None

@@ -54,6 +54,14 @@ def get_bytes(kind: BucketKind, key: str, version_id: str | None = None) -> byte
     return _client().get_object(Bucket=bucket_name(kind), Key=key, **extra)["Body"].read()
 
 
+def delete(kind: BucketKind, key: str) -> None:
+    """Remove the object at ``key``; a missing object is not an error."""
+    if is_demo():
+        _local_path(kind, key).unlink(missing_ok=True)
+        return
+    _client().delete_object(Bucket=bucket_name(kind), Key=key)
+
+
 def head_bytes(kind: BucketKind, key: str, count: int = 1024) -> bytes:
     """The first ``count`` bytes of the object at ``key``; ``FileNotFoundError`` when absent."""
     if is_demo():

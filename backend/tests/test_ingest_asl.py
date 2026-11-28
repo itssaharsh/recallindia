@@ -241,16 +241,31 @@ def test_ingest_functions_can_write_run_records(template) -> None:
 
 
 def test_fetch_and_extract_cannot_touch_notices_or_households(template) -> None:
-    """The role behind an anonymous ingest run: no notice writes, no deletes, no uploads/."""
+    """The role behind an anonymous ingest run: no notice writes, no uploads/, and no deletes
+    except Extract's own Textract copies under cdsco/textract/."""
     for name in ("CdscoFetchFunction", "CdscoExtractFunction"):
         policies = template["Resources"][name]["Properties"]["Policies"]
         managed = ("DynamoDBCrudPolicy", "S3CrudPolicy")
         assert not any(isinstance(p, dict) and any(m in p for m in managed) for p in policies), name
-        actions = {a for st in _statements(policies) for a in st["Action"]}
-        broad = {a for a in actions if "Delete" in a or a in ("dynamodb:Scan", "dynamodb:Query")}
+        statements = _statements(policies)
+        broad = {
+            a
+            for st in statements
+            for a in st["Action"]
+            if a in ("dynamodb:Scan", "dynamodb:Query")
+            or ("Delete" in a and "cdsco/textract/*" not in str(st["Resource"]))
+        }
         assert not broad, name
-        s3 = [st for st in _statements(policies) if any(a.startswith("s3:") for a in st["Action"])]
-        assert s3 and all("cdsco/*" in str(st["Resource"]) for st in s3), name
+        s3 = [st for st in statements if any(a.startswith("s3:") for a in st["Action"])]
+        assert s3 and all("cdsco/" in str(st["Resource"]) for st in s3), name
+    deletes = [
+        st
+        for name in ("CdscoFetchFunction", "CdscoExtractFunction")
+        for st in _statements(template["Resources"][name]["Properties"]["Policies"])
+        if any("Delete" in a for a in st["Action"])
+    ]
+    assert len(deletes) == 1 and deletes[0]["Action"] == ["s3:DeleteObject"]
+    assert "cdsco/textract/*" in str(deletes[0]["Resource"])
 
 
 def test_notices_table_has_exactly_one_new_source_gsi(template) -> None:

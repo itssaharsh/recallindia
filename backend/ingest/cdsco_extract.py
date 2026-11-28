@@ -26,6 +26,11 @@ this function's result under ``$.extract``; ``handler`` reads its inputs from th
 first and then from ``$.fetch`` (``pipeline_event``). Progress goes to the ``ingest#<run_id>``
 record (``common.ingest_runs``) on every Textract poll so ``GET /ingest/status`` can show it;
 ``textract.history`` keeps every poll with its UTC time so a replay shows the real cadence.
+
+Stored files are checked, not trusted (``common.stored_files``): the stored PDF is read only if
+its SHA-256 is the ``pdf_sha256`` Fetch recorded in ``$.fetch``; Textract analyses a private copy
+of those checked bytes at a random key; and the result carries ``rows_sha256`` /
+``run_rows_sha256``, the fingerprints of the two rows files, for the steps that read them.
 """
 
 from __future__ import annotations
@@ -46,6 +51,7 @@ from common.cdsco import JUNE_2025_PDF_URL
 from common.demo_mode import is_demo
 from common.ingest_runs import run_from_event, write_run
 from common.safe_fetch import fetch_allowed_pdf
+from common.stored_files import check, drop_scratch, scratch_copy, sha256_hex
 
 log = logging.getLogger(__name__)
 
@@ -384,9 +390,11 @@ def extract_rows(
 ) -> dict:
     """``{header, rows, pages, method, fallback_used, error, textract}`` for a CDSCO NSQ PDF.
 
-    Textract runs only outside DEMO_MODE with an S3 key and ``RAW_BUCKET``; anything it
-    raises, or a result under ``MIN_TEXTRACT_ROWS`` data rows, falls back to pdfplumber with
-    ``fallback_used=True`` and the Textract error kept in ``error``.
+    Textract runs only outside DEMO_MODE with an S3 key and ``RAW_BUCKET``, and always on a
+    private copy of ``pdf_bytes`` (``common.stored_files.scratch_copy``, deleted afterwards),
+    never on ``s3_key`` itself; anything it raises, or a result under ``MIN_TEXTRACT_ROWS``
+    data rows, falls back to pdfplumber with ``fallback_used=True`` and the Textract error kept
+    in ``error``.
     """
     skip_textract = is_demo() or s3_key is None or not os.environ.get("RAW_BUCKET")
     if skip_textract:
@@ -397,8 +405,12 @@ def extract_rows(
 
     error: str | None = None
     textract: dict | None = None
+    scratch: str | None = None
     try:
-        got = _call_textract(s3_key, on_progress)
+        # Textract reads from S3, not from these bytes. Give it a private copy of the checked
+        # bytes at a random key, so the shared key cannot be swapped while the job runs.
+        scratch = scratch_copy(pdf_bytes)
+        got = _call_textract(scratch, on_progress)
         textract = got.get("textract")
         rows = got.get("rows") or []
         if len(rows) >= MIN_TEXTRACT_ROWS:
@@ -416,6 +428,9 @@ def extract_rows(
         error = f"Textract returned {len(rows)} rows (< {MIN_TEXTRACT_ROWS})"
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
+    finally:
+        if scratch:
+            drop_scratch(scratch)
     log.warning("Textract unavailable for %s, falling back to pdfplumber: %s", s3_key, error)
 
     header, rows, pages = _pdfplumber_rows(pdf_bytes)
@@ -431,8 +446,17 @@ def rows_s3_key_for(s3_key: str | None, pdf_bytes: bytes) -> str:
     return f"cdsco/rows/{hashlib.sha256(pdf_bytes).hexdigest()[:12]}.json"
 
 
-def _store_rows(s3_key: str | None, pdf_bytes: bytes, result: dict) -> str | None:
-    """Mirror extracted rows to the raw bucket so Normalise never re-extracts; None on failure."""
+def _put_json(key: str, payload: dict) -> tuple[str, str]:
+    data = json.dumps(payload, ensure_ascii=False).encode()
+    return s3.put_bytes("raw", key, data, "application/json"), sha256_hex(data)
+
+
+def _store_rows(
+    s3_key: str | None, pdf_bytes: bytes, result: dict
+) -> tuple[str | None, str | None]:
+    """Mirror extracted rows to the raw bucket so Normalise never re-extracts.
+
+    ``(key, sha256 of the bytes written)``; ``(None, None)`` on failure."""
     key = rows_s3_key_for(s3_key, pdf_bytes)
     payload = {
         "method": result["method"],
@@ -442,12 +466,10 @@ def _store_rows(s3_key: str | None, pdf_bytes: bytes, result: dict) -> str | Non
         "pdf_s3_key": s3_key,
     }
     try:
-        return s3.put_bytes(
-            "raw", key, json.dumps(payload, ensure_ascii=False).encode(), "application/json"
-        )
+        return _put_json(key, payload)
     except Exception as exc:  # the inline rows still reach Normalise
         log.warning("could not store extracted rows at %s: %s", key, exc)
-        return None
+        return None, None
 
 
 def run_rows_s3_key_for(run_id: str) -> str:
@@ -455,8 +477,9 @@ def run_rows_s3_key_for(run_id: str) -> str:
     return f"cdsco/runs/{run_id}.rows.json"
 
 
-def _store_run_rows(run_id: str, s3_key: str | None, result: dict) -> str | None:
-    """The run's own copy of its rows (a replay reads it); None when the put fails."""
+def _store_run_rows(run_id: str, s3_key: str | None, result: dict) -> tuple[str | None, str | None]:
+    """The run's own copy of its rows (a replay reads it): ``(key, sha256)``, or
+    ``(None, None)`` when the put fails."""
     key = run_rows_s3_key_for(run_id)
     payload = {
         "run_id": run_id,
@@ -467,12 +490,10 @@ def _store_run_rows(run_id: str, s3_key: str | None, result: dict) -> str | None
         "pdf_s3_key": s3_key,
     }
     try:
-        return s3.put_bytes(
-            "raw", key, json.dumps(payload, ensure_ascii=False).encode(), "application/json"
-        )
+        return _put_json(key, payload)
     except Exception as exc:  # the per-PDF copy still exists; only replay fidelity is lost
         log.warning("could not store the run's rows at %s: %s", key, exc)
-        return None
+        return None, None
 
 
 def _record_run(run_id: str, **fields: Any) -> None:
@@ -482,16 +503,19 @@ def _record_run(run_id: str, **fields: Any) -> None:
         log.warning("could not write run record %s: %s", run_id, exc)
 
 
-def _load_pdf(s3_key: str | None, pdf_url: str) -> bytes:
+def _load_pdf(s3_key: str | None, pdf_url: str, pdf_sha256: str | None) -> bytes:
+    """The PDF to extract: downloaded from ``pdf_url`` when there is no key, else the stored
+    object, refused unless it matches the fingerprint Fetch recorded when it wrote it."""
     if not s3_key:
         return fetch_allowed_pdf(pdf_url)
     try:
-        return s3.get_bytes("raw", s3_key)
+        data = s3.get_bytes("raw", s3_key)
     except FileNotFoundError:
         if not is_demo():
             raise
         # demo store without the object (a reused key from an earlier store): the fixture
-        return fetch_allowed_pdf(pdf_url)
+        data = fetch_allowed_pdf(pdf_url)
+    return check(data, pdf_sha256, f"the stored PDF {s3_key}")
 
 
 def _fetch_block(event: dict | None) -> dict | None:
@@ -534,8 +558,12 @@ def handler(event: dict | None, context: object) -> dict:
         last_beat = now
         _record_run(run_id, step="extract", status="running", textract=progress)
 
+    # Inside the state machine the fingerprint comes from Fetch's own result ($.fetch), which
+    # only the state machine writes; a direct invoke must pass one beside its pdf_s3_key. A
+    # stored PDF without a fingerprint is not read.
+    pdf_sha256 = fetch.get("pdf_sha256") if fetch is not None else ev.get("pdf_sha256")
     try:
-        pdf_bytes = _load_pdf(s3_key, pdf_url)
+        pdf_bytes = _load_pdf(s3_key, pdf_url, pdf_sha256)
         result = extract_rows(pdf_bytes, s3_key=s3_key, on_progress=on_progress)
     except Exception as exc:  # never raise on upstream failure
         error = f"{type(exc).__name__}: {exc}"
@@ -543,7 +571,8 @@ def handler(event: dict | None, context: object) -> dict:
         return {**base, "run_id": run_id, "degraded": True, "error": error, "took_ms": _ms(t0)}
 
     rows = result["rows"]
-    rows_s3_key = _store_rows(s3_key, pdf_bytes, result)
+    rows_s3_key, rows_sha256 = _store_rows(s3_key, pdf_bytes, result)
+    run_rows_s3_key, run_rows_sha256 = _store_run_rows(run_id, s3_key, result)
     summary = {
         "pages": result["pages"],
         "method": result["method"],
@@ -552,7 +581,9 @@ def handler(event: dict | None, context: object) -> dict:
         "textract": result["textract"],
         "rows_in": len(rows),
         "rows_s3_key": rows_s3_key,
-        "run_rows_s3_key": _store_run_rows(run_id, s3_key, result),
+        "rows_sha256": rows_sha256,
+        "run_rows_s3_key": run_rows_s3_key,
+        "run_rows_sha256": run_rows_sha256,
     }
     _record_run(run_id, step="extract", status="done", **summary)
     out = {

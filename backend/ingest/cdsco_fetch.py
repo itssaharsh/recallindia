@@ -16,7 +16,11 @@ listing → ``cdsco/alerts_listing.html``, any jsp wrapper → the June 2025 wra
 client lives in ``common.cdsco`` (shared with the ``cdsco_portal`` poller) and is re-exported.
 
 State-machine contract: this is the first task; its result is stored under ``$.fetch`` and
-``cdsco_extract`` / ``cdsco_normalise`` read ``pdf_s3_key`` / ``pdf_url`` / ``month`` from it.
+``cdsco_extract`` / ``cdsco_normalise`` read ``pdf_s3_key`` / ``pdf_url`` / ``month`` from it,
+and ``pdf_sha256``: the fingerprint of the bytes this step downloaded. The PDF is downloaded on
+every run, so the fingerprint is always of bytes that came from CDSCO, never of whatever an
+earlier run (or anyone else holding this function's keys) left at the key
+(``common.stored_files``).
 Never raises: any failure returns ``{"adapter": "cdsco_pdf", "degraded": true, "error"}`` and
 writes ``meta#cdsco_pdf`` with ``ok=False`` (previous ``last_success_at`` kept).
 """
@@ -49,6 +53,7 @@ from common.demo_mode import fetch_bytes
 from common.ingest_runs import run_from_event, write_run
 from common.notices import now_iso, read_meta, write_meta
 from common.safe_fetch import UnsafeUrl, check_pdf_url, fetch_allowed_pdf
+from common.stored_files import sha256_hex
 
 log = logging.getLogger(__name__)
 
@@ -226,10 +231,9 @@ def _norm_month(month: str | None) -> str | None:
     return canonical_month(str(month)) or str(month).strip().upper()
 
 
-def _ingested_keys(ingested: list[dict] | None) -> tuple[set[str], set[str], set[str]]:
+def _ingested_keys(ingested: list[dict] | None) -> tuple[set[str], set[str]]:
     ids: set[str] = set()
     urls: set[str] = set()
-    keys: set[str] = set()
     for rec in ingested or []:
         if not isinstance(rec, dict):
             continue
@@ -237,9 +241,7 @@ def _ingested_keys(ingested: list[dict] | None) -> tuple[set[str], set[str], set
             ids.add(str(rec["num_id"]))
         if rec.get("pdf_url"):
             urls.add(str(rec["pdf_url"]))
-        if rec.get("pdf_s3_key"):
-            keys.add(str(rec["pdf_s3_key"]))
-    return ids, urls, keys
+    return ids, urls
 
 
 def _synthetic_entry(pdf_url: str, *, month: str | None, lab_scope: str) -> ArchiveEntry:
@@ -277,7 +279,7 @@ def pick_target(
     ingested the newest is returned with ``is_new=False`` so a re-run reuses the stored PDF.
     ``(None, False)`` only when no candidate exists at all.
     """
-    ids, urls, _ = _ingested_keys(ingested)
+    ids, urls = _ingested_keys(ingested)
     scope = (lab_scope or "cdsco").strip().lower()
     if pdf_url:
         by_url = next(
@@ -333,20 +335,15 @@ def pdf_key_for(url: str) -> str:
     return "cdsco/" + name
 
 
-def download_pdf(
-    pdf_url: str, *, ingested: list[dict] | None = None, force: bool = False
-) -> tuple[str, bytes]:
+def download_pdf(pdf_url: str) -> tuple[str, bytes]:
     """Download ``pdf_url`` into the raw bucket -> ``(s3_key, bytes)``.
 
     The key is ``cdsco/<basename>`` (spaces -> ``_``: the June 2025 file becomes
-    ``cdsco/CDSCO_NSQ_june25.pdf``). When ``ingested`` already records that key or URL the
-    stored object is reused and no bytes are fetched (``b""`` returned) unless ``force``.
+    ``cdsco/CDSCO_NSQ_june25.pdf``). Always downloads: a stored object is never reused, because
+    its bytes could have been replaced since it was written.
     """
     pdf_url = check_pdf_url(pdf_url)  # before a key is derived or anything is fetched
     key = pdf_key_for(pdf_url)
-    _, urls, keys = _ingested_keys(ingested)
-    if not force and (pdf_url in urls or key in keys):
-        return key, b""
     data = fetch_archive_pdf(pdf_url)
     s3.put_bytes("raw", key, data, "application/pdf")
     return key, data
@@ -395,22 +392,18 @@ def _fetch_pdf(event: dict, t0: float) -> dict:
         )
     pdf_url = wanted_url or resolve_pdf_url(target.jsp_url)
     month = target.month or _norm_month(event.get("month"))
-    key, data = download_pdf(pdf_url, ingested=ingested, force=force)
-    reused = not data
+    key, data = download_pdf(pdf_url)
+    pdf_sha256 = sha256_hex(data)
 
-    fetch_counts = {
-        "listed": len(entries),
-        "monthly": len(monthly),
-        "downloaded": 0 if reused else 1,
-    }
+    fetch_counts = {"listed": len(entries), "monthly": len(monthly), "downloaded": 1}
     last_fetch = {
         **target.as_dict(),
         "month": month,
         "pdf_url": pdf_url,
         "pdf_s3_key": key,
         "is_new": is_new,
-        "reused": reused,
         "bytes": len(data),
+        "pdf_sha256": pdf_sha256,
         "counts": fetch_counts,
         "fetched_at": now_iso(),
         "listing_error": listing_error,
@@ -439,8 +432,8 @@ def _fetch_pdf(event: dict, t0: float) -> dict:
         "num_id": target.num_id,
         "date": target.date,
         "is_new": is_new,
-        "reused": reused,
         "bytes": len(data),
+        "pdf_sha256": pdf_sha256,
         "listing_count": len(entries),
         "monthly_count": len(monthly),
         "counts": fetch_counts,

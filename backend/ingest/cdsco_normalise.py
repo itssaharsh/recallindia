@@ -35,6 +35,7 @@ from common.demo_mode import is_demo
 from common.ingest_runs import run_from_event, write_run
 from common.notices import Counts, add, new_counts, upsert_notice
 from common.safe_fetch import fetch_allowed_pdf
+from common.stored_files import StoredFileChanged, check, read_checked
 
 try:  # local / tests: backend/ is the source root
     from ingest import cdsco_extract, cdsco_fetch
@@ -143,13 +144,24 @@ def row_ids_from_extract(extract: dict) -> list[int | None]:
     return _rows_pages_ids(extract)[2]
 
 
-def _rows_from_store(rows_s3_key: str | None) -> dict | None:
-    """The ``{method, header, rows, pages}`` mirror written by ``cdsco_extract``; None if absent."""
+def _rows_from_store(rows_s3_key: str | None, rows_sha256: str | None) -> dict | None:
+    """The ``{method, header, rows, pages}`` mirror written by ``cdsco_extract``; None if absent.
+
+    Raises ``StoredFileChanged`` when the file is not the one Extract wrote (its SHA-256 is not
+    ``$.extract.rows_sha256``): a changed rows file stops the run, it never falls through.
+    """
     if not rows_s3_key:
         return None
     try:
-        stored = json.loads(s3.get_bytes("raw", rows_s3_key).decode())
+        data = s3.get_bytes("raw", rows_s3_key)
     except Exception as exc:  # fall through to a fresh extract
+        log.warning("could not read extracted rows at %s: %s", rows_s3_key, exc)
+        return None
+    try:
+        stored = json.loads(check(data, rows_sha256, f"the rows file {rows_s3_key}").decode())
+    except StoredFileChanged:
+        raise
+    except Exception as exc:  # unreadable JSON: fall through to a fresh extract
         log.warning("could not read extracted rows at %s: %s", rows_s3_key, exc)
         return None
     if isinstance(stored, dict) and isinstance(stored.get("rows"), list):
@@ -328,7 +340,14 @@ def _upsert_all(notices: list[dict]) -> Counts:
     return counts
 
 
-def normalise_pdf(extract_like: dict, *, month: str, pdf_s3_key: str | None, pdf_url: str) -> dict:
+def normalise_pdf(
+    extract_like: dict,
+    *,
+    month: str,
+    pdf_s3_key: str | None,
+    pdf_url: str,
+    pdf_sha256: str | None = None,
+) -> dict:
     """Map an extract (``$.extract`` shape) to notices and upsert them.
 
     Returns ``{notices, counts, fallback_used: {extract, normalise}, bedrock: {enabled,
@@ -347,6 +366,7 @@ def normalise_pdf(extract_like: dict, *, month: str, pdf_s3_key: str | None, pdf
         adapter="pdf",
         month=month,
         pdf_s3_key=pdf_s3_key,
+        pdf_sha256=pdf_sha256,
         url=pdf_url,
         row_pages=row_pages,
         source_confidence=SOURCE_CONFIDENCE,
@@ -400,21 +420,30 @@ def _pdf_month(ev: dict, extract_like: dict, fetch_month: str | None = None) -> 
     return DEFAULT_PDF_MONTH
 
 
-def _pdf_extract_like(ev: dict, pdf_s3_key: str | None, pdf_url: str | None) -> dict:
+def _pdf_extract_like(
+    ev: dict,
+    pdf_s3_key: str | None,
+    pdf_url: str | None,
+    *,
+    rows_sha256: str | None = None,
+    pdf_sha256: str | None = None,
+) -> dict:
     """The rows to map: inline ``$.extract``, its S3 mirror, or a fresh extract of the PDF.
 
     Without rows and without a PDF to extract from (``pdf_url`` is None inside the state
     machine when Fetch produced neither key nor URL) this raises instead of guessing a PDF.
+    A stored rows file or PDF is read only if it matches the fingerprint its writer recorded
+    in the state (``rows_sha256`` from ``$.extract``, ``pdf_sha256`` from ``$.fetch``).
     """
     if isinstance(ev.get("rows"), list) and ev["rows"]:
         return ev
-    stored = _rows_from_store(ev.get("rows_s3_key"))
+    stored = _rows_from_store(ev.get("rows_s3_key"), rows_sha256)
     if stored is not None:
         merged = dict(ev)
         merged.update({k: v for k, v in stored.items() if v is not None})
         return merged
     if pdf_s3_key:
-        pdf_bytes = s3.get_bytes("raw", pdf_s3_key)
+        pdf_bytes = read_checked(pdf_s3_key, pdf_sha256, f"the stored PDF {pdf_s3_key}")
     elif pdf_url:
         pdf_bytes = fetch_allowed_pdf(pdf_url)
     else:
@@ -467,10 +496,25 @@ def handler(event: dict | None, context: object) -> dict:
             pdf_url = ev.get("pdf_url") or ev.get("url")
             if not pdf_url and fetch is None:
                 pdf_url = cdsco.JUNE_2025_PDF_URL
-            extract_like = _pdf_extract_like(ev, pdf_s3_key, pdf_url)
+            # Fingerprints come from each writer's own result in the state, never from the
+            # flattened event; a direct invoke may pass them at the top level.
+            extract = (event or {}).get("extract") if isinstance(event, dict) else None
+            extract = extract if isinstance(extract, dict) else {}
+            pdf_sha256 = (fetch or {}).get("pdf_sha256") or ev.get("pdf_sha256")
+            extract_like = _pdf_extract_like(
+                ev,
+                pdf_s3_key,
+                pdf_url,
+                rows_sha256=extract.get("rows_sha256") or ev.get("rows_sha256"),
+                pdf_sha256=pdf_sha256,
+            )
             month = _pdf_month(ev, extract_like, fetch.get("month") if fetch else None)
             result = normalise_pdf(
-                extract_like, month=month, pdf_s3_key=pdf_s3_key, pdf_url=pdf_url
+                extract_like,
+                month=month,
+                pdf_s3_key=pdf_s3_key,
+                pdf_url=pdf_url,
+                pdf_sha256=pdf_sha256,
             )
             rows_in = len(extract_like.get("rows") or [])
         else:

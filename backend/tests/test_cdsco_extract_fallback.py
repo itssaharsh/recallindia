@@ -73,6 +73,24 @@ def test_no_s3_key_or_no_bucket_skips_textract(monkeypatch, pdf_bytes):
 
 
 # --------------------------------------------------------------------------- fallback
+SCRATCH = "cdsco/textract/test-copy.pdf"
+
+
+@pytest.fixture(autouse=True)
+def private_copy(monkeypatch):
+    """Textract reads a private copy of the checked bytes (common.stored_files); outside
+    DEMO_MODE that is an S3 write, so these live-path tests record it instead."""
+    copies: list[bytes] = []
+
+    def copy(data: bytes) -> str:
+        copies.append(data)
+        return SCRATCH
+
+    monkeypatch.setattr(cdsco_extract, "scratch_copy", copy)
+    monkeypatch.setattr(cdsco_extract, "drop_scratch", lambda key: None)
+    return copies
+
+
 class _SubscriptionRequiredException(Exception):
     pass
 
@@ -91,14 +109,16 @@ class _BlockedTextract:
         )
 
 
-def test_textract_client_exception_falls_back(monkeypatch, pdf_bytes):
+def test_textract_client_exception_falls_back(monkeypatch, pdf_bytes, private_copy):
     monkeypatch.setenv("DEMO_MODE", "0")
     monkeypatch.setenv("RAW_BUCKET", "recallindia-raw")
     client = _BlockedTextract()
     monkeypatch.setattr(cdsco_extract, "_textract_client", lambda: client)
     out = cdsco_extract.extract_rows(pdf_bytes, s3_key="cdsco/nsq_latest.pdf")
+    # Textract reads the private copy of these bytes, never the shared key
+    assert private_copy == [pdf_bytes]
     assert client.calls[0]["DocumentLocation"] == {
-        "S3Object": {"Bucket": "recallindia-raw", "Name": "cdsco/nsq_latest.pdf"}
+        "S3Object": {"Bucket": "recallindia-raw", "Name": SCRATCH}
     }
     assert client.calls[0]["FeatureTypes"] == ["TABLES"]
     assert out["fallback_used"] is True and out["method"] == "pdfplumber"

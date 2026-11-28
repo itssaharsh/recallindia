@@ -3,7 +3,8 @@
 After approval (and the claim letter), keep a copy of the notice as the source published it,
 so the claim can later prove what the notice said on the day:
 
-1. **Snapshot** the source: a CDSCO archive notice -> the alert PDF itself (raw bucket); a CDSCO
+1. **Snapshot** the source: a CDSCO archive notice -> the alert PDF itself (the raw bucket's copy
+   only if it matches the fingerprint recorded at ingest, else the regulator's copy); a CDSCO
    portal notice -> its row of the month's portal JSON, re-fetched and matched by notice id;
    NHTSA / CPSC / openFDA -> the recall record as their API serves it. If the source cannot be
    fetched, the notice as ingested (``stored_notice``) -- the audit says which.
@@ -30,7 +31,9 @@ from common import case_state, dynamo, s3, signing
 from common.cdsco import PORTAL_BASE, fetch_portal_rows, rows_to_notices
 from common.demo_mode import fetch_bytes
 from common.notices import now_iso
+from common.safe_fetch import fetch_allowed_pdf
 from common.schemas import Evidence
+from common.stored_files import StoredFileChanged, check
 
 log = logging.getLogger(__name__)
 
@@ -78,14 +81,42 @@ def _portal_row(notice: dict, fetched_at: str) -> tuple[bytes, str] | None:
     return None
 
 
+def _notice_pdf(notice: dict) -> tuple[bytes, str | None]:
+    """The notice's source PDF and a note: the stored copy when it matches the fingerprint
+    recorded at ingest (``pdf_sha256``), else the regulator's own copy.
+
+    A notice ingested before fingerprints existed has none, so its stored copy is never used.
+    Raises when the regulator's copy cannot be fetched, or does not match a recorded
+    fingerprint: ``snapshot`` then falls back to the stored notice and says why.
+    """
+    want = notice.get("pdf_sha256")
+    key = str(notice["pdf_s3_key"])
+    note: str | None = None
+    if want:
+        try:
+            return check(s3.get_bytes("raw", key), want, f"the stored PDF {key}"), None
+        except StoredFileChanged as exc:
+            note = f"{exc}; the regulator's copy was used"
+        except Exception as exc:  # missing or unreadable: try the regulator's copy
+            note = (
+                f"the stored PDF could not be read ({type(exc).__name__}); "
+                "the regulator's copy was used"
+            )
+    url = str(notice.get("url") or "")
+    data = fetch_allowed_pdf(url)
+    if want:
+        check(data, want, f"the regulator's copy at {url}")
+    return data, note
+
+
 def snapshot(notice: dict, fetched_at: str) -> tuple[bytes, str, str, str | None, str | None]:
     """``(bytes, content_type, kind, source_url, fallback_reason)`` for a notice."""
     reason: str | None = None
     try:
         if notice.get("source") == "cdsco_nsq":
             if notice.get("adapter") == "cdsco_pdf" and notice.get("pdf_s3_key"):
-                data = s3.get_bytes("raw", str(notice["pdf_s3_key"]))
-                return data, "application/pdf", "pdf", str(notice.get("url") or ""), None
+                data, note = _notice_pdf(notice)
+                return data, "application/pdf", "pdf", str(notice.get("url") or ""), note
             got = _portal_row(notice, fetched_at)
             if got:
                 return got[0], "application/json", "portal_row", got[1], None

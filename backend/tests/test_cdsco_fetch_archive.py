@@ -117,14 +117,12 @@ def test_resolve_pdf_url_keeps_encoded_and_pdf_bodies(monkeypatch):
     )
 
 
-def test_download_pdf_key_and_reuse():
+def test_download_pdf_key_and_always_downloads():
     key, data = cdsco_fetch.download_pdf(JUNE_PDF)
     assert key == "cdsco/CDSCO_NSQ_june25.pdf" and len(data) == 188_795
     assert cdsco_fetch.pdf_key_for(JUNE_PDF) == key
-    ingested = [{"pdf_url": JUNE_PDF, "pdf_s3_key": key, "num_id": "MTI5Mjc="}]
-    assert cdsco_fetch.download_pdf(JUNE_PDF, ingested=ingested) == (key, b"")
-    key2, data2 = cdsco_fetch.download_pdf(JUNE_PDF, ingested=ingested, force=True)
-    assert key2 == key and len(data2) == 188_795
+    key2, data2 = cdsco_fetch.download_pdf(JUNE_PDF)  # never reuses the stored object
+    assert key2 == key and data2 == data
 
 
 def test_pdf_key_for_sanitises_every_archive_filename():
@@ -188,8 +186,8 @@ def test_handler_demo_downloads_june_2025_and_writes_meta():
     assert out["month"] == "JUN-2025" and out["lab_scope"] == "cdsco"
     assert out["title"] == "CDSCO NSQ ALERT FOR THE MONTH OF June 2025"
     assert out["num_id"] == "MTI5Mjc="
-    assert out["is_new"] is True and out["reused"] is False
-    assert out["bytes"] == 188_795
+    assert out["is_new"] is True and "reused" not in out
+    assert out["bytes"] == 188_795 and len(out["pdf_sha256"]) == 64
     assert out["listing_count"] == 300 and out["monthly_count"] >= 25
 
     assert out["counts"] == {"listed": 300, "monthly": out["monthly_count"], "downloaded": 1}
@@ -232,15 +230,15 @@ def test_handler_second_run_after_ingested_is_not_new_unless_forced():
 
     same = cdsco_fetch.handler({"month": "JUN-2025"}, None)
     assert not same["degraded"] and same["is_new"] is False
-    assert same["reused"] is True and same["bytes"] == 0
-    assert same["pdf_s3_key"] == first["pdf_s3_key"] and same["counts"]["downloaded"] == 0
+    assert same["bytes"] == 188_795 and same["pdf_sha256"] == first["pdf_sha256"]
+    assert same["pdf_s3_key"] == first["pdf_s3_key"] and same["counts"]["downloaded"] == 1
     meta = read_meta("cdsco_pdf")
     assert meta["ingested"][0]["num_id"] == "MTI5Mjc="  # kept
     assert meta["last_counts"] == {"created": 55, "unchanged": 0}  # publish counts kept
 
     forced = cdsco_fetch.handler({"month": "JUN-2025", "force": True}, None)
     assert not forced["degraded"] and forced["is_new"] is True
-    assert forced["reused"] is False and forced["bytes"] == 188_795
+    assert forced["bytes"] == 188_795
     assert forced["num_id"] == "MTI5Mjc="
 
 

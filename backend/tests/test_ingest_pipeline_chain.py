@@ -141,19 +141,21 @@ def test_pdf_chain_demo_end_to_end():
     assert not [n for n in _notices() if n["pk"].startswith(("meta#", "ingest#"))]
 
 
-def test_second_run_is_idempotent_and_reuses_the_stored_pdf():
+def test_second_run_is_idempotent_and_downloads_the_pdf_again():
     first = _run_chain(_start())
     assert first["publish"]["published"] is True
     total = first["normalise"]["notices_out"]
 
     # without force the fetch walks to the newest month not yet ingested (the archive backfill),
-    # so pin the month: every June candidate is already in meta.ingested -> reuse, is_new False
+    # so pin the month: every June candidate is already in meta.ingested -> is_new False, and the
+    # PDF is still downloaded again (a stored copy is never trusted)
     again = _run_chain(
         _start(force=False, month="JUN-2025", run={"execution_arn": ARN.replace("run-chain", "r2")})
     )
     fetch, norm, diff = again["fetch"], again["normalise"], again["diff"]
     assert not fetch["degraded"] and fetch["is_new"] is False
-    assert fetch["pdf_s3_key"] == PDF_KEY and fetch["reused"] is True
+    assert fetch["pdf_s3_key"] == PDF_KEY and fetch["counts"]["downloaded"] == 1
+    assert fetch["pdf_sha256"] == first["fetch"]["pdf_sha256"]
     assert again["extract"]["rows_in"] == first["extract"]["rows_in"]
     assert norm["notices_out"] == total
     assert norm["counts"]["created"] == 0 and norm["counts"]["unchanged"] == total >= 55

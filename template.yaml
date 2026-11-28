@@ -696,6 +696,13 @@ Resources:
                 - s3:GetObject
                 - s3:PutObject
               Resource: !Sub ${RawBucket.Arn}/cdsco/*
+            # Textract reads a private copy of the checked PDF (common.stored_files);
+            # the function removes that copy afterwards, and may delete nothing else.
+            - Sid: RemoveOwnTextractCopies
+              Effect: Allow
+              Action:
+                - s3:DeleteObject
+              Resource: !Sub ${RawBucket.Arn}/cdsco/textract/*
             - Sid: TextractTables
               Effect: Allow
               Action:
