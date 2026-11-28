@@ -1,0 +1,29 @@
+Recorded from AWS API responses and HTTP responses by the build agent, 28 Nov 2026. Not a terminal capture.
+The product footage in the video (shot 8): one demo household made on the live site for the
+recording, on the builder's instruction, then removed.
+
+No personal data: a household on this site is only a random id kept in the browser; the site asks
+for no name, phone, email or address, and none was entered. The items are the public demo wall's
+15 items, copied by the site's own "Make my own copy".
+
+13:17:06 to 13:19:21 UTC  headless Chromium, the site's normal UI: "Make my own copy" -> household
+                          hh_aheigdbc (15 items, checks started; Step Functions copy-hh_aheigdbc-…)
+13:20:46 to 13:22:26 UTC  same household: FT5427 "On a notice" -> Open case
+                          case-20261128131720-2d93bf -> "Approve and seal evidence" -> sealed and
+                          VERIFIED (KMS RSASSA_PKCS1_V1_5_SHA_256), claim letter shown
+Nothing else was sent to the API.
+
+Removed, 13:25 UTC:
+  the one match run still waiting for approval (case-20261128131722-c87ea8): stopped, ABORTED
+  items table: 15 rows of hh_aheigdbc deleted
+  cases table: 3 cases and 17 events of that household deleted
+  claims bucket: case-20261128131720-2d93bf.pdf deleted (the bucket keeps no versions)
+Confirmed gone, 13:26 UTC:
+  scans: 0 items, 0 case or event rows for the household or its cases
+  claim PDF: HTTP 404 from S3
+  live API: GET /households/hh_aheigdbc -> {"items": 0, "cases": 0}; GET /cases/<case> -> 404;
+            GET /items -> []
+Left by design: the sealed evidence object
+  evidence/case-20261128131720-2d93bf/98b5006f…4ba8.bin (S3 Object Lock, GOVERNANCE, until
+  2026-12-28 13:21 UTC; it holds the public CDSCO portal row only), and Step Functions execution
+  history, which AWS does not let anyone edit.
