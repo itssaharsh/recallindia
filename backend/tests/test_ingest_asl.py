@@ -214,19 +214,43 @@ def test_task_resources_match_template_substitutions(asl, template) -> None:
     )
 
 
+def _statements(policies: list) -> list[dict]:
+    return [st for p in policies if isinstance(p, dict) for st in p.get("Statement", [])]
+
+
 def test_ingest_functions_can_write_run_records(template) -> None:
-    for name in (
-        "CdscoFetchFunction",
-        "CdscoExtractFunction",
-        "CdscoNormaliseFunction",
-        "CdscoDiffFunction",
-        "CdscoPublishFunction",
-    ):
+    # Normalise, Diff and Publish write notices, so they keep CRUD on the table.
+    for name in ("CdscoNormaliseFunction", "CdscoDiffFunction", "CdscoPublishFunction"):
         policies = template["Resources"][name]["Properties"]["Policies"]
         crud = [p for p in policies if isinstance(p, dict) and "DynamoDBCrudPolicy" in p]
         assert any(p["DynamoDBCrudPolicy"]["TableName"] == {"Ref": "NoticesTable"} for p in crud), (
             name
         )
+    # Fetch and Extract write only their own bookkeeping rows (run records, Fetch's meta row).
+    for name, keys in (
+        ("CdscoFetchFunction", ["meta#cdsco_pdf", "ingest#*"]),
+        ("CdscoExtractFunction", ["ingest#*"]),
+    ):
+        statements = _statements(template["Resources"][name]["Properties"]["Policies"])
+        table = [st for st in statements if any(a.startswith("dynamodb:") for a in st["Action"])]
+        assert len(table) == 1, name
+        assert sorted(table[0]["Action"]) == ["dynamodb:GetItem", "dynamodb:PutItem"], name
+        assert "NoticesTable" in str(table[0]["Resource"]), name
+        cond = table[0]["Condition"]["ForAllValues:StringLike"]["dynamodb:LeadingKeys"]
+        assert cond == keys, name
+
+
+def test_fetch_and_extract_cannot_touch_notices_or_households(template) -> None:
+    """The role behind an anonymous ingest run: no notice writes, no deletes, no uploads/."""
+    for name in ("CdscoFetchFunction", "CdscoExtractFunction"):
+        policies = template["Resources"][name]["Properties"]["Policies"]
+        managed = ("DynamoDBCrudPolicy", "S3CrudPolicy")
+        assert not any(isinstance(p, dict) and any(m in p for m in managed) for p in policies), name
+        actions = {a for st in _statements(policies) for a in st["Action"]}
+        broad = {a for a in actions if "Delete" in a or a in ("dynamodb:Scan", "dynamodb:Query")}
+        assert not broad, name
+        s3 = [st for st in _statements(policies) if any(a.startswith("s3:") for a in st["Action"])]
+        assert s3 and all("cdsco/*" in str(st["Resource"]) for st in s3), name
 
 
 def test_notices_table_has_exactly_one_new_source_gsi(template) -> None:
