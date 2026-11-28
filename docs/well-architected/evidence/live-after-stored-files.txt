@@ -1,0 +1,38 @@
+Recorded from AWS API responses by the build agent, 28 Nov 2026. Not a terminal capture.
+Live stack recallindia after the stored-file checks. Nothing was planted on live.
+
+11:33:58 UTC  change set stored-file-checks-f3644d7 executed (commits 1ec2b6c and f3644d7):
+              31 changes, no replacement; function code, the shared layer (new version, previous
+              removed, as every deploy of this stack does), the extract role's policy (adds
+              s3:DeleteObject on cdsco/textract/* only, for its own Textract copies), state
+              machines, schedules and two roles pointing at the new versions. No table, bucket,
+              key or data touched. UPDATE_COMPLETE 11:34 UTC. Same change set ran on the copy
+              first (stored-file-checks-1ec2b6c 11:12, stored-file-checks-f3644d7 11:31).
+
+11:35 UTC     site 200; /health {"ok": true, "demo": false, "search_rows": 6714}; /v1/stats 200
+
+11:35:37 UTC  the site's own request: POST /ingest/run {"force": true} -> ingest-20261128113537-fb31
+result: SUCCEEDED
+  fetch      downloaded 188,795 bytes, pdf_sha256 e4d55f085dcfb29bb808c55ddd89a374c1f256c4a620af95a2c50144ce410509
+  extract    Textract on a private copy: 6 pages, 57 rows,
+             rows_sha256 a4e01435939de5ffaff0895bca8fe678382a3f95426e5dbe70c86fe1540f92dc
+  normalise  55 notices: 0 created, 55 updated (each now carries pdf_sha256)
+notice cdsco_nsq#JUN-2025-cdsco_pdf-1   Dextrose Injection I.P. 5%w/v (D5), batch 1-3098,
+                                        pdf_sha256 e4d55f08...
+Textract private copies left under cdsco/textract/: 0
+
+11:36:21 UTC  invoke recallindia-cdsco-extract with a Fetch result whose pdf_sha256 is not that of
+              the stored file (the state-lab alert's, 43de1005...), run name probe-stored-file-check.
+              Nothing was written to the bucket and no Step Functions execution was started; the
+              function's run record ingest#probe-stored-file-check records the refusal.
+  degraded: true, 65 ms, before any Textract call:
+  "StoredFileChanged: the stored PDF cdsco/CDSCO_NSQ_june25.pdf does not match the fingerprint
+   recorded when it was written (sha256 e4d55f085dcf..., expected 43de10054052...)"
+
+11:36 to 11:39 UTC, nothing else regressed (run from the build instance, no credentials):
+  scripts/ingest_url_probe.py   0 of 12 hostile URLs accepted, 12 refused; exit 0
+  scripts/item_takeover_probe.py  B gets HTTP 409 "item_id belongs to another household",
+                                  A reads its item HTTP 200 (probe-113650); exit 0
+  claim flow, a new household, Paracetamol Tablets IP 650mg batch FT5427 (portal notice
+  JUL-2026-cdsco_portal-b75cfffe3713): alert, approve, evidence application/json,
+  verify-evidence valid (RSASSA_PKCS1_V1_5_SHA_256), claim PDF 2,910 bytes

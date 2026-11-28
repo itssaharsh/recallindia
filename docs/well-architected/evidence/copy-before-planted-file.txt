@@ -1,0 +1,22 @@
+Recorded from AWS API responses by the build agent, 28 Nov 2026. Not a terminal capture.
+Copy riwacopy only (the old code, commit 06f14c6, the same code live ran). Never done on live.
+
+What a holder of the fetch function's keys could do: s3:PutObject under cdsco/ is allowed to that
+role (iam-simulator-after.txt, "store an alert PDF: allowed"). The file below was put there with
+an admin role, standing in for those keys; no key value was used or read.
+
+10:59 UTC     put s3://riwacopy-raw-277025716889/cdsco/CDSCO_NSQ_june25.pdf
+              = a different real CDSCO alert (state labs, June 2025; fixtures/cdsco/nsq_state_jun2025.pdf,
+                424,014 bytes, sha256 43de1005...) in place of the CDSCO labs June 2025 alert
+                (188,795 bytes, sha256 e4d55f08...)
+10:59:55 UTC  the site's own request on the copy: POST /ingest/run {"force": false, "month": "JUN-2025"}
+              -> 202, execution ingest-20261128105955-2837
+
+result: SUCCEEDED
+  fetch      pdf_s3_key cdsco/CDSCO_NSQ_june25.pdf   reused: true   bytes downloaded: 0
+  extract    Textract, 15 pages, 137 rows in          (the planted file)
+  normalise  130 notices published as the CDSCO June 2025 alert: 76 created, 54 updated
+
+notice cdsco_nsq#JUN-2025-cdsco_pdf-1 on the copy
+  before  Dextrose Injection I.P. 5%w/v (D5), batch 1-3098, JUN-2025 alert, row 1
+  after   Lorazepam Tablets I.P (1 mg), batch 3305, lab Karnataka, JUN-2025 alert, row 1

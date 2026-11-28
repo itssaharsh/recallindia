@@ -1,0 +1,19 @@
+Recorded from AWS API responses by the build agent, 28 Nov 2026, 11:22 UTC. Not a terminal capture.
+Live stack recallindia before the stored-file checks: read-only, nothing written, nothing planted.
+
+What the narrowed roles may still write (iam-simulator-after.txt): "store an alert PDF: allowed",
+s3:PutObject on recallindia-raw-277025716889/cdsco/* for the fetch and extract roles.
+
+The newest live ingest, ingest-20261128090352-41cf (09:03:52 UTC, SUCCEEDED):
+  fetch result keys    adapter bytes counts date degraded is_new lab_scope listing_count month
+                       monthly_count num_id pdf_s3_key pdf_url reused source title took_ms
+                       -> no fingerprint of the PDF it stored; "reused" means a stored object
+                          could be read instead of downloaded
+  extract result       57 rows in; no fingerprint of the rows files it stored
+notice cdsco_nsq#JUN-2025-cdsco_pdf-1   Dextrose Injection I.P. 5%w/v (D5), batch 1-3098;
+                                        no pdf_sha256 field
+live extract function code sha256 (base64) vAxtUNvAccmpxDYaysbBRBaWZAIfMggS6fELjSPeieA=,
+  last modified 2026-11-28T09:02:49Z
+
+So on live a file put under cdsco/ was read by the next step without a check. What that does is
+shown on the copy, at the same code: copy-before-planted-file.txt.

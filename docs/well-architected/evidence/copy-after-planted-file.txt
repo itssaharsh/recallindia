@@ -1,0 +1,45 @@
+Recorded from AWS API responses by the build agent, 28 Nov 2026. Not a terminal capture.
+Copy riwacopy only, after the stored-file checks (commit 1ec2b6c) went onto it through change set
+stored-file-checks-1ec2b6c at 11:12 UTC (31 changes; function code, the shared layer, the extract
+role's policy; no table, bucket or key touched). Same planted file as copy-before-planted-file.txt.
+
+1. The same request as before, with the planted file still at the key
+11:14:03 UTC  POST /ingest/run {"force": false, "month": "JUN-2025"} -> 202, ingest-20261128111403-6e4f
+result: SUCCEEDED
+  fetch      downloaded again from cdsco.gov.in: 188,795 bytes, pdf_sha256 e4d55f08... (the real
+             June alert; the planted file at the key was overwritten)
+  extract    Textract on a private copy of the checked bytes: 6 pages, 57 rows,
+             rows_sha256 a4e01435...
+  normalise  55 notices: 0 created, 55 updated (back to the real alert, now carrying pdf_sha256)
+notice cdsco_nsq#JUN-2025-cdsco_pdf-1: Dextrose Injection I.P. 5%w/v (D5), batch 1-3098, CDL Kolkata,
+  pdf_sha256 e4d55f08...
+(The 76 extra state-lab notices the before-run created, under row numbers the real alert does not
+use, stay on the copy.)
+
+2. A PDF planted after Fetch, read by Extract
+11:15:01 UTC  put the state-lab alert at cdsco/CDSCO_NSQ_june25.pdf again
+11:15 UTC     invoke riwacopy-cdsco-extract with Fetch's own result (pdf_sha256 e4d55f08...)
+  degraded: true, 67 ms, before any Textract call:
+  "StoredFileChanged: the stored PDF cdsco/CDSCO_NSQ_june25.pdf does not match the fingerprint
+   recorded when it was written (sha256 43de10054052..., expected e4d55f085dcf...)"
+
+3. A rows file changed after Extract, read by Normalise (rows not inline, as for a large PDF)
+11:15 UTC     cdsco/CDSCO_NSQ_june25.pdf.rows.json: row 1's product changed from
+              "Dextrose Injection I.P. 5%w/v (D5)" to "A medicine that never failed a test"
+              invoke riwacopy-cdsco-normalise with Extract's own result (rows_sha256 a4e01435...)
+  degraded: true:
+  "StoredFileChanged: the rows file cdsco/CDSCO_NSQ_june25.pdf.rows.json does not match the
+   fingerprint recorded when it was written (sha256 63a0ef1fee48..., expected a4e01435939d...)"
+  notice row 1 afterwards: Dextrose Injection I.P. 5%w/v (D5) (unchanged)
+
+4. Nothing the product needs was lost
+11:15:47 UTC  portal ingest AUG-2026: SUCCEEDED, 220 rows in, 220 notices out
+11:15:50 UTC  forced PDF ingest: SUCCEEDED, 188,795 bytes downloaded, Textract 57 rows, 55 notices
+              unchanged (this also put the real PDF and rows file back)
+Textract private copies left under cdsco/textract/ after all runs: 0
+Claim flow, new households:
+  portal notice (FT5427)  alert, approve, evidence application/json, verify-evidence valid,
+                          claim PDF 2,894 bytes
+  PDF notice (JUN-2025 row 1, batch 1-3098)  alert, approve, evidence application/pdf (the stored
+                          PDF matched its fingerprint; no fallback), verify-evidence valid,
+                          claim PDF 2,951 bytes
