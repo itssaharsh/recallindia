@@ -4,6 +4,7 @@
 
 - **Live:** https://recallindia.d2jn22qjgettr5.amplifyapp.com
 - **Public API:** https://ilbmeuwrt7.execute-api.ap-south-1.amazonaws.com/v1/notices
+- **Video (2:38):** https://youtu.be/RqlIv59Sn84 (the Well-Architected review, the fixes and the live results)
 - Built for the WeMakeDevs × AWS **First Commit** hackathon, 17–20 Sep 2026, and live on AWS since.
 - **November 2026: an agent reviewed it.** The AWS Well-Architected Review skill of Agent Toolkit for AWS
   found one Critical: one anonymous request could make a Lambda read its own disk and hand the bytes back.
