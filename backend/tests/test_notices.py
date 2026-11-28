@@ -57,6 +57,18 @@ def test_created_then_unchanged_then_updated(monkeypatch: pytest.MonkeyPatch) ->
     assert after["updated_at"] == "2030-01-01T00:00:00Z"
 
 
+def test_a_new_empty_field_does_not_rewrite_a_stored_notice() -> None:
+    """A row stored before a field existed (no key) equals the same notice with it set to None;
+    a value that becomes None is still a change."""
+    assert upsert_notice(_notice(remedy="Refund")) == "created"
+    stored = dynamo.get("notices", "cpsc#26-001")
+    stored.pop("pdf_sha256", None)
+    dynamo.put("notices", stored)
+    assert "pdf_sha256" not in dynamo.get("notices", "cpsc#26-001")
+    assert upsert_notice(_notice(remedy="Refund")) == "unchanged"
+    assert upsert_notice(_notice(remedy=None)) == "updated"
+
+
 def test_invalid_notice_raises_before_any_write() -> None:
     with pytest.raises(ValueError):
         upsert_notice(_notice(published_at="1 Sep 2026"))

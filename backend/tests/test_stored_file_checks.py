@@ -1,7 +1,7 @@
 """A file planted in the raw bucket never reaches a notice or a claim.
 
 The Fetch and Extract functions must write under ``cdsco/`` (the alert PDF, the rows read from
-it), so their keys can write files there. Before 29 Nov 2026 the next step read whatever was at
+it), so their keys can write files there. Until 28 Nov 2026 the next step read whatever was at
 the key, so anyone holding those keys could plant a file for a later step to read. Each step now
 records the SHA-256 of what it wrote in the Step Functions state, and the next step refuses a
 stored file that does not match (``common.stored_files``). These tests plant files between the

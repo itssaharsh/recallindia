@@ -2,7 +2,7 @@
 
 The Fetch and Extract functions must write to the raw bucket (``cdsco/``): Fetch stores the
 alert PDF it downloaded, Extract stores the rows it read. Their keys can therefore write files
-there, and before 29 Nov 2026 the next step read whatever was at the key. Anyone holding those
+there, and until 28 Nov 2026 the next step read whatever was at the key. Anyone holding those
 keys could plant a file for a later step to read.
 
 So each step now passes on the SHA-256 of what it wrote, inside the Step Functions state (which

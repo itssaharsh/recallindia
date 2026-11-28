@@ -59,7 +59,9 @@ def _json_default(value: Any) -> Any:
 
 
 def _comparable(item: dict) -> dict:
-    return {k: v for k, v in _plain(item).items() if k not in _BOOKKEEPING}
+    """Every field but the bookkeeping ones; a field that is None counts as absent, so a field
+    added to ``Notice`` (stored rows lack it, new ones carry None) does not rewrite every row."""
+    return {k: v for k, v in _plain(item).items() if k not in _BOOKKEEPING and v is not None}
 
 
 def _vehicle_key(vehicle: dict) -> tuple:
