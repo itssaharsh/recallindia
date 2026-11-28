@@ -1,6 +1,6 @@
 # Well-Architected Review: RecallIndia
 
-> **Published copy.** The skill marks its reports confidential because they describe gaps that are still open. This copy is the skill's output with local paths made relative and, for findings that are not fixed yet and could be used against the live demo, the detail replaced by `[withheld until fixed]`. Finding F-01, the one fixed here, is shown in full.
+> **Published copy.** The skill marks its reports confidential because they describe gaps that are still open. This copy is the skill's output with local paths made relative. One passage, about a status route that is still open, is replaced by `[withheld until fixed]`. Finding F-01 (fixed 27 Nov) and F-03 (fixed 28 Nov) are shown in full.
 
 ## Coverage Audit
 - Review status: COMPLETE — 52 of 52 in-scope BPs read in full, self-checked and spot-checked
@@ -96,7 +96,7 @@ Cloud Foundations is not in scope for this pillar-scoped review.
 | SEC05 | Protecting networks | Partially Implemented | High | PI3 NI1; worst SEC05-BP02 (egress to caller URLs) |
 | SEC06 | Protecting compute | Partially Implemented | Medium | I1 PI2 NI2; worst SEC06-BP04/BP05 |
 | SEC07 | Data classification | Partially Implemented | Medium | PI2 NI2; worst SEC07-BP04 (no retention rules) |
-| SEC08 | Protecting data at rest | Partially Implemented | High | PI4; worst SEC08-BP04 ([withheld until fixed]) |
+| SEC08 | Protecting data at rest | Partially Implemented | High | PI4; worst SEC08-BP04 (cross-household item overwrite) |
 | SEC09 | Protecting data in transit | Partially Implemented | High | I1 PI2; worst SEC09-BP03 (no standard client authentication) |
 | SEC10 | Incident response | Cannot Determine | - | CD5; no incident artifacts in the repo, owner input needed |
 | SEC11 | Application security | Partially Implemented | Critical | PI6 NI1 CD1 (BP01 PI, BP02 PI, BP03 PI, BP04 CD, BP05 NI, BP06 PI, BP07 PI, BP08 PI); worst SEC11-BP02 |
@@ -177,12 +177,12 @@ Evidence ledger: `ledger/` (13 shard files, `spot-check.md`)
 - **Recommendation**: Cognito user pool with a JWT authorizer on every non-public route; take household and approver from token claims; keep the demo household as the unauthenticated read-only view.
 - **Effort**: 1-2 weeks. **Services**: Cognito, API Gateway.
 
-### F-03 (High, Security) — a data-isolation gap between households [withheld until fixed]
+### F-03 (High, Security) — Items can be overwritten across households; uploads are not bound to anyone
 - **BPs**: SEC08-BP04. **Impact Moderate, Likelihood High.**
-- **Description**: [withheld until fixed]
+- **Description**: `POST /items` keeps a caller-supplied `item_id` and writes it with an unconditional put, setting `household_id` to the caller, so a caller who knows another item's id (the demo item ids are public) rewrites or takes over that row. Presigned PUTs accept any size (`max_bytes` is advisory), and `/items/ocr` runs Textract on any `uploads/` key.
 - **BP quote (SEC08-BP04)**: "You allow only authorized users and services to reach data, and only for the tasks that require it."
-- **Evidence**: [withheld until fixed]
-- **Recommendation**: [withheld until fixed]
+- **Evidence**: backend/api/match_api.py:211,267-269; backend/api/ui_api.py:158-174,182-190.
+- **Recommendation**: Mint item ids server-side, add `ConditionExpression` on household ownership, and use presigned POST with a content-length-range condition and a household-scoped key prefix.
 - **Effort**: 1-2 days. **Services**: DynamoDB, S3, Textract.
 
 ## Medium Risk Findings
@@ -241,7 +241,7 @@ Cannot Determine (not findings): SEC10-BP01 to BP05 (incident response artifacts
 
 ### Solution Characteristics
 - **F-01 SMART goal**: within 2 days, `pdf_url` is dropped or allowlisted and a unit test proves `file://`, `http://169.254.*` and non-CDSCO hosts are rejected. Owner: repository owner. Simple fix first; authentication follows in F-02.
-- **F-03 SMART goal**: [withheld until fixed]
+- **F-03 SMART goal**: within 1 week, item ids are server-minted and puts carry an ownership condition, with a test that a second household cannot overwrite a demo item.
 - **F-02 SMART goal**: within 6 weeks, every non-public route sits behind a Cognito JWT authorizer. Two-way door: the demo household stays anonymous and read-only.
 
 ## Prioritized Remediation Plan
@@ -250,7 +250,7 @@ Cannot Determine (not findings): SEC10-BP01 to BP05 (incident response artifacts
 | Finding | Action | SMART Goal | Owner Suggestion | Effort |
 | --------- | -------- | ----------- | ----------------- | -------- |
 | F-01 | Allowlist or remove `pdf_url`, redeploy, and check the raw bucket for unexpected `cdsco/*.pdf` objects | Fixed and tested in 2 days | Repository owner | 0.5 day |
-| F-03 | [withheld until fixed] | Done in 5 days | Repository owner | 1-2 days |
+| F-03 | Server-minted item ids; conditional put; presigned POST with size limit | Done in 5 days | Repository owner | 1-2 days |
 | F-04 | Scope Step Functions, Textract, SES, Bedrock to ARNs; read-only evidence policy | Template merged in 5 days | Repository owner | 0.5 day |
 | F-06 | HTTP API access log, Step Functions logging with retention, 5xx and KMS Sign alarms, GuardDuty on | Alarms live in 7 days | Repository owner | 1 day |
 | F-09 | Signing key `Retain` for DeletionPolicy and UpdateReplacePolicy | Merged in 1 day | Repository owner | 1 hour |
@@ -279,7 +279,7 @@ Cannot Determine (not findings): SEC10-BP01 to BP05 (incident response artifacts
 
 ## Next Steps
 1. Fix F-01 today: allowlist or remove `pdf_url` in `POST /ingest/run`, redeploy.
-2. Close F-03 ([withheld until fixed]).
+2. Make item ids server-side and add ownership conditions to puts (F-03).
 3. Tighten the API role and turn on logs, alarms and GuardDuty (F-04, F-06).
 4. Set the signing key to Retain before any stack change (F-09).
 5. Start the Cognito authorizer work (F-02), and answer the Cannot Determine items (incident contacts, penetration testing, credential report).

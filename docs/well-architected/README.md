@@ -107,6 +107,6 @@ Python 3.11 or later, standard library only. Expected last line: `0 of 12 hostil
 
 ## What is published and what is withheld
 
-The skill marks its reports confidential, because they describe gaps that are still open. The copies here are the skill's output with local paths made relative. In the Security report and its ledger, the detail of findings that are not fixed yet and could be used against the live demo is replaced by `[withheld until fixed]` (12 passages). Nothing else is changed.
+The skill marks its reports confidential, because they describe gaps that are still open. The copies here are the skill's output with local paths made relative. In the first Security report, one passage about a status route that is still open is replaced by `[withheld until fixed]`. Finding F-03 was withheld the same way until it was fixed on 28 November; it is now shown in full. Nothing else is changed.
 
-The review's next items, in its own order: alarms and notifications (High in two reports), backups for household data (High), authentication on the API (High).
+The review's open High items, in its own order: alarms and notifications (High in two reports), backups for household data (High), authentication on the API (High).

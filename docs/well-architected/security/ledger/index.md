@@ -1,5 +1,5 @@
 # Evidence ledger — RecallIndia
-> **Published copy.** The skill marks its reports confidential because they describe gaps that are still open. This copy is the skill's output with local paths made relative and, for findings that are not fixed yet and could be used against the live demo, the detail replaced by `[withheld until fixed]`. Finding F-01, the one fixed here, is shown in full.
+> **Published copy.** The skill marks its reports confidential because they describe gaps that are still open. This copy is the skill's output with local paths made relative. One passage, about a status route that is still open, is replaced by `[withheld until fixed]`. Finding F-01 (fixed 27 Nov) and F-03 (fixed 28 Nov) are shown in full.
 
 Run id: 20261127T200524Z-r7q2 · Review mode: pillar-scoped (Security pillar, 52 BPs).
 
