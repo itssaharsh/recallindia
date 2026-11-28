@@ -1,0 +1,16 @@
+Recorded from AWS API responses by the build agent, 28 Nov 2026, 08:45 UTC. Not a terminal capture.
+IAM SimulatePrincipalPolicy against the deployed roles of the live stack recallindia (and the copy
+riwacopy, identical), before the least-privilege change. Context key dynamodb:LeadingKeys is the
+partition key the call would touch.
+
+role: recallindia CdscoFetchFunctionRole (the function whose credentials the hole could leak)
+  write a recall notice      dynamodb:PutItem     pk cdsco_nsq#JUL-2026-forged        allowed
+  delete a recall notice     dynamodb:DeleteItem  pk cdsco_nsq#JUL-2026-real          allowed
+  read every row (Scan)      dynamodb:Scan        notices table                       allowed
+  write its own run record   dynamodb:PutItem     pk ingest#run-1                     allowed
+  read a household's photo   s3:GetObject         raw bucket uploads/photo.jpg        allowed
+  delete a stored alert PDF  s3:DeleteObject      raw bucket cdsco/CDSCO_NSQ_june25.pdf allowed
+  store an alert PDF         s3:PutObject         raw bucket cdsco/new_alert.pdf      allowed
+
+role: recallindia CdscoExtractFunctionRole
+  the same seven actions                                                            all allowed

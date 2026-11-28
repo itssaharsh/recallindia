@@ -1,0 +1,12 @@
+Recorded from AWS API responses by the build agent, 28 Nov 2026, 08:39 UTC. Not a terminal capture.
+Live stack recallindia, ap-south-1, before any fix to the review's High findings.
+
+DescribeContinuousBackups / DescribeTable
+  items     point-in-time recovery DISABLED   deletion protection false   468 items     180,574 bytes
+  cases     point-in-time recovery DISABLED   deletion protection false   638 items     535,211 bytes
+  notices   point-in-time recovery DISABLED   deletion protection false   6,751 items   10,041,079 bytes
+ListBackups (DynamoDB on-demand backups)        0
+AWS Backup ListBackupPlans                      0
+CloudWatch DescribeAlarms (whole region)        0 metric alarms, 0 composite alarms
+SNS ListTopics (whole region)                   0
+CloudWatch Logs metric filters on recallindia   0

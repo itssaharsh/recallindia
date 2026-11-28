@@ -645,11 +645,28 @@ Resources:
       CodeUri: backend/ingest/
       Handler: cdsco_fetch.handler
       Timeout: 300
+      # Least privilege (Well-Architected review, SEC03-BP01). Fetch downloads a PDF chosen by
+      # an anonymous caller's run, so its role is the one a mistake would hand out. It reads and
+      # writes only its own bookkeeping rows (meta#cdsco_pdf, ingest#<run>) and writes only
+      # cdsco/ objects: it cannot write a notice, delete anything, or read a household's photo.
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref NoticesTable
-        - S3CrudPolicy:
-            BucketName: !Ref RawBucket
+        - Statement:
+            - Sid: OwnBookkeepingRowsOnly
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt NoticesTable.Arn
+              Condition:
+                ForAllValues:StringLike:
+                  dynamodb:LeadingKeys:
+                    - "meta#cdsco_pdf"
+                    - "ingest#*"
+            - Sid: WriteAlertPdfsOnly
+              Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub ${RawBucket.Arn}/cdsco/*
 
   CdscoExtractFunction:
     Type: AWS::Serverless::Function
@@ -659,12 +676,26 @@ Resources:
       Handler: cdsco_extract.handler
       Timeout: 300
       MemorySize: 1024
+      # Least privilege (Well-Architected review, SEC03-BP01): its own ingest#<run_id> progress
+      # rows (Textract poll heartbeats) and the cdsco/ PDFs and row files, nothing else.
       Policies:
-        - DynamoDBCrudPolicy: # ingest#<run_id> progress records (Textract poll heartbeats)
-            TableName: !Ref NoticesTable
-        - S3CrudPolicy:
-            BucketName: !Ref RawBucket
         - Statement:
+            - Sid: OwnRunRowsOnly
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt NoticesTable.Arn
+              Condition:
+                ForAllValues:StringLike:
+                  dynamodb:LeadingKeys:
+                    - "ingest#*"
+            - Sid: AlertPdfsAndRowFilesOnly
+              Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:PutObject
+              Resource: !Sub ${RawBucket.Arn}/cdsco/*
             - Sid: TextractTables
               Effect: Allow
               Action:
