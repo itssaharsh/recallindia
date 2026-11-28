@@ -24,3 +24,23 @@ def demo_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # tests in test_bedrock_enabled.py (they delenv / set it explicitly).
     monkeypatch.setenv("BEDROCK_ENABLED", "true")
     monkeypatch.setenv("DEMO_STORE_DIR", str(tmp_path / "demo_store"))
+
+
+@pytest.fixture(autouse=True)
+def local_ingest_quota(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The daily ingest cap counts in DynamoDB. Tests that switch to the live code path
+    (DEMO_MODE=0 with fake AWS clients) count in the local store instead, never in AWS.
+    test_ingest_daily_cap.py tests the real function."""
+    from common import dynamo
+
+    def count(kind, pk, cap):
+        data = dynamo._load(kind)
+        row = data.get(pk) or {"pk": pk, "count": 0}
+        if int(row.get("count") or 0) >= cap:
+            return None
+        row["count"] = int(row.get("count") or 0) + 1
+        data[pk] = row
+        dynamo._save(kind, data)
+        return row["count"]
+
+    monkeypatch.setattr(dynamo, "count_under_cap", count)

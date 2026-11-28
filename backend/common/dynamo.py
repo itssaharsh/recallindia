@@ -147,6 +147,36 @@ def put_owned(kind: TableKind, item: dict, owner: str, *, unowned_as: str) -> No
         raise NotOwner(pk) from exc
 
 
+def count_under_cap(kind: TableKind, pk: str, cap: int) -> int | None:
+    """Add one to the ``count`` of row ``pk`` unless it has reached ``cap``.
+
+    The new count, or None when the cap was already reached (nothing written). One conditional
+    update, so concurrent callers cannot push it past the cap.
+    """
+    if is_demo():
+        data = _load(kind)
+        row = data.get(pk) or {"pk": pk, "count": 0}
+        if int(row.get("count") or 0) >= cap:
+            return None
+        row["count"] = int(row.get("count") or 0) + 1
+        data[pk] = row
+        _save(kind, data)
+        return row["count"]
+    table = _table(kind)
+    try:
+        resp = table.update_item(
+            Key={"pk": pk},
+            UpdateExpression="ADD #c :one",
+            ConditionExpression="attribute_not_exists(#c) OR #c < :cap",
+            ExpressionAttributeNames={"#c": "count"},
+            ExpressionAttributeValues={":one": 1, ":cap": cap},
+            ReturnValues="UPDATED_NEW",
+        )
+    except table.meta.client.exceptions.ConditionalCheckFailedException:
+        return None
+    return int(resp["Attributes"]["count"])
+
+
 def get(kind: TableKind, pk: str) -> dict | None:
     """Fetch one item by pk, or None.
 

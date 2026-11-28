@@ -152,6 +152,17 @@ def _safe_read_run(run_id: str) -> dict | None:
 
 # --- POST /ingest/run -----------------------------------------------------------------
 
+DEFAULT_INGEST_RUNS_PER_DAY = 50
+
+
+def ingest_runs_per_day() -> int:
+    """Runs ``POST /ingest/run`` may start per UTC day, all callers together
+    (``INGEST_RUNS_PER_DAY``, default 50)."""
+    try:
+        return max(0, int(os.environ.get("INGEST_RUNS_PER_DAY", DEFAULT_INGEST_RUNS_PER_DAY)))
+    except ValueError:
+        return DEFAULT_INGEST_RUNS_PER_DAY
+
 
 def run_ingest(_params: dict, event: dict) -> Result:
     body = parse_body(event)
@@ -180,6 +191,17 @@ def run_ingest(_params: dict, event: dict) -> Result:
         if not month:
             return 400, {"error": f"month {payload['month']!r} is not a month (use e.g. JUN-2025)"}
         payload["month"] = month
+    # The route is anonymous and each PDF run is a Textract job: API Gateway limits the rate
+    # (1 a second), this limits the total, so no caller can turn the route into a bill.
+    # Refused requests above never count.
+    cap = ingest_runs_per_day()
+    day = dt.datetime.now(dt.UTC).strftime("%Y-%m-%d")
+    if dynamo.count_under_cap("notices", f"meta#ingest_quota#{day}", cap) is None:
+        return 429, {
+            "error": f"today's ingest limit is reached ({cap} runs per UTC day); "
+            "the scheduled pollers keep the feed current",
+            "limit_per_day": cap,
+        }
     if is_demo():
         return run_demo_chain(payload)
     machine_arn = os.environ.get("INGEST_STATE_MACHINE_ARN")
